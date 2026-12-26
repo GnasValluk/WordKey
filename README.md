@@ -2,7 +2,7 @@
 
 Công cụ desktop phát hiện và sửa lỗi font / bảng mã tiếng Việt trong tài liệu Word, chuẩn hóa toàn bộ về **Unicode NFC + Times New Roman** (mặc định hiện tại), giữ nguyên công thức toán và font ký hiệu.
 
-> Trạng thái: **M1 hoàn tất** — engine .NET 10 (`src/WordKey.Engine`) đã xử lý đủ 13 fixture (văn bản, font, ngoại lệ, bảo toàn cấu trúc, xác minh trước khi lưu), **101/101 test xanh**, golden **13/13**, Word COM mở sạch **12/12** output engine. Đang bước sang **M2 — giao diện Avalonia 11**.
+> Trạng thái: **M1 + M2 hoàn tất** — engine .NET 10 (`src/WordKey.Engine`) xử lý đủ 13 fixture, **101/101 test engine xanh**, golden **13/13**, Word COM mở sạch **12/12** output engine; giao diện Avalonia 11 (`src/WordKey.App`) theo `docs/UI_UX.md` với **45/45 test ViewModel xanh**, `--smoke-test` mã 0. Đang làm **M3 — đóng gói & phát hành**.
 
 ## Vì sao có repo này
 
@@ -51,11 +51,15 @@ fixtures/
   manifest.json            Nguồn sự thật của 13 fixture (mô tả, kỳ vọng, hash)
   source/*.docx            Đầu vào cố ý lỗi
   expected/*.docx          Đầu ra vàng (Unicode NFC + Times New Roman)
+assets/branding/           Logo SVG, ICO đa kích thước, PNG 256 (sinh bằng tools/branding/generate_icons.py)
 src/
   WordKey.Engine/          Thư viện engine .NET 10 (codec, intake, detection, normalization, verification)
+  WordKey.App/             Ứng dụng desktop Avalonia 11 (MVVM): MainWindow, ViewModels, Services, Styles, Assets
 tests/
   WordKey.Engine.Tests/    xUnit: codec, detector, golden fixture, tùy chọn/chọn tay, intake
+  WordKey.App.Tests/       xUnit: ViewModel (luồng nạp/phân tích/sửa/hủy/lỗi, chọn codec, phím tắt, overlay)
 tools/
+  branding/generate_icons.py  Sinh logo/icon từ mã (Pillow)
   engine/run-fixtures.cs   Chạy engine qua toàn bộ fixture (file-based .NET app)
   fixtures/
     vn_legacy_tables.json  Bảng ánh xạ 134 ký tự tiếng Việt (TCVN3/VNI/VISCII/VIQR)
@@ -78,7 +82,19 @@ dotnet test tests\WordKey.Engine.Tests\WordKey.Engine.Tests.csproj
 dotnet run tools\engine\run-fixtures.cs -- --fixtures fixtures --out artifacts\engine-out
 ```
 
-Kết quả kiểm chứng gần nhất: **101/101 test PASS**, golden **13/13**, `run-fixtures` **12 output + 1 no-op**, Word COM trên output engine **12/12 mở sạch** và thống kê trùng golden.
+Kết quả kiểm chứng gần nhất: **101/101 test engine PASS**, golden **13/13**, `run-fixtures` **12 output + 1 no-op**, Word COM trên output engine **12/12 mở sạch** và thống kê trùng golden.
+
+### Ứng dụng desktop (Avalonia 11)
+
+```powershell
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'
+dotnet test tests\WordKey.App.Tests\WordKey.App.Tests.csproj
+dotnet run --project src\WordKey.App\WordKey.App.csproj
+# kiểm tra nhanh khởi tạo XAML/cửa sổ (mở ẩn rồi thoát):
+Start-Process src\WordKey.App\bin\Debug\net10.0\WordKey.exe -ArgumentList '--smoke-test' -PassThru -Wait
+```
+
+Luồng dùng: kéo thả `.docx` (hoặc thư mục chứa `.docx`, hoặc `+ Thêm tệp`) → app phân tích từng run → xem chi tiết bên phải → bấm **Sửa N tệp** → **Mở tệp** / **Mở thư mục**. Kết quả luôn là tệp mới `ten_Unicode.docx` (trùng tên → `ten_Unicode (2).docx`); bản gốc không bị ghi đè. Tệp đã đúng chuẩn được đánh dấu "Đã chuẩn" và không tạo bản sao (D-014 — đang chờ người dùng xác nhận).`.doc`/`.docm` hiện thành hàng lỗi kèm hướng dẫn lưu `.docx`; `.pdf`/`.txt`… bị bỏ qua với dòng nhắc `Chỉ hỗ trợ .docx.`.
 
 ### Fixture tooling (Python 3.12 + python-docx + lxml + Pillow)
 

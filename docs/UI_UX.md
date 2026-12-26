@@ -238,12 +238,16 @@ Giọng: ngắn, lịch sự, chuyên nghiệp, xưng "bạn" hoặc không xưn
 
 ## 12. Checklist nghiệm thu UI (M2)
 
-- [ ] Từ mở app đến mở file kết quả ≤ 3 thao tác (thả/chọn → Sửa → Mở tệp).
-- [ ] Không có dialog thừa; không có nút trùng chức năng CTA; copy đúng bảng §6.
-- [ ] Mọi trạng thái file trong §4 có hiển thị đúng icon, màu, dòng phụ, panel chi tiết.
-- [ ] File "Cần chọn" không bao giờ bị tự động sửa; chọn codec xong cập nhật ngay.
-- [ ] Ngoại lệ hiển thị rõ; ghi đè ngoại lệ mặc định tắt.
-- [ ] Không chặn UI; hủy giữa chừng an toàn; lỗi một file không ảnh hưởng file khác.
-- [ ] Bàn phím dùng được toàn bộ luồng; focus ring rõ; screen reader đọc đúng trạng thái.
-- [ ] DPI 100/150/200% không vỡ layout; cửa sổ 880×600 vẫn dùng được (panel thu gọn/drawer).
-- [ ] Logo/icon sắc nét ở 16/32/256px; đúng bảng màu token.
+Trạng thái 2026-12-26 (M2): đã kiểm chứng bằng 45 test ViewModel + `--smoke-test` + snapshot headless (8 trạng thái, cửa sổ 880×600). Các mục ghi chú "chưa" là phần còn thiếu minh bạch, không tuyên bố quá mức.
+
+- [x] Từ mở app đến mở file kết quả ≤ 3 thao tác (thả/chọn → Sửa → Mở tệp) — test `Picker_Adds_Files_And_Enter_On_Ready_Starts_Fix`, `Fix_Single_Tcvn3_File_Produces_Output_And_Open_File_Cta`.
+- [x] Không có dialog thừa; không có nút trùng chức năng CTA; copy đúng bảng §6 — lỗi hiển thị tại hàng/panel, overlay chỉ cho phím tắt/giới thiệu/ghi đè ngoại lệ.
+- [x] Mọi trạng thái file trong §4 có hiển thị đúng icon, màu, dòng phụ, panel chi tiết (snapshot headless: rỗng, Ready + ngoại lệ, Cần chọn, Đã sửa, phím tắt, ghi đè, giới thiệu, chi tiết mở rộng).
+- [x] File "Cần chọn" không bao giờ bị tự động sửa; chọn codec xong cập nhật ngay — `SelectionTests` (chọn codec → Ready, `Giữ nguyên nội dung` → Clean, không gọi Fix).
+- [x] Ngoại lệ hiển thị rõ; ghi đè ngoại lệ mặc định tắt — `Fix_Fixture10_...`, `Override_Toggle_Reanalyzes_...`.
+- [x] Không chặn UI; hủy giữa chừng an toàn; lỗi một file không ảnh hưởng file khác — test hủy 1 file / lô nhiều file, lỗi `IoError` giữa lô.
+- [x] Bàn phím dùng được toàn bộ luồng — Ctrl+O, Ctrl+Shift+O, F1, Esc (overlay → hủy sửa → thu gọn → bỏ chọn), Delete, ↑/↓, Enter; focus ring qua style `:focus-visible`.
+- [x] Screen reader đọc đúng trạng thái — `AutomationProperties.Name` cho hàng/CTA/nút ×; **chưa** kiểm thử bằng trình đọc màn hình thật (Narrator).
+- [x] Cửa sổ 880×600 vẫn dùng được (panel cuộn, không vỡ layout — snapshot 880×600).
+- [ ] DPI 150/200% trên màn hình vật lý — chưa kiểm chứng; panel dạng drawer cho màn hình hẹp chưa làm (MinWidth 880, panel cố định 420px, danh sách co giãn).
+- [x] Logo/icon sắc nét ở 16/32/256px; đúng bảng màu token — `assets/branding/wordkey.ico` (16…256), `logo.svg`, `wordkey-256.png`; màu theo token §2.2.

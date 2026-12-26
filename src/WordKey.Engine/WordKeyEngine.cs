@@ -14,7 +14,7 @@ namespace WordKey.Engine;
 /// <c>ten_Unicode.docx</c> (collisions become <c>ten_Unicode (2).docx</c>, …).
 /// Clean documents are reported as unchanged and no copy is written.
 /// </summary>
-public sealed class WordKeyEngine
+public sealed class WordKeyEngine : IWordKeyEngine
 {
     public Task<DocumentAnalysis> AnalyzeAsync(string path, FixOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -293,6 +293,12 @@ public sealed class WordKeyEngine
         }
         return changed;
     }
+
+    /// <summary>
+    /// Applies a concrete codec to raw run text. Used for previews in the UI
+    /// (manual codec selection); returns the text unchanged for None/Ambiguous.
+    /// </summary>
+    public static string PreviewCodec(string text, IssueKind codec) => Transform(text, codec);
 
     private static string Transform(string text, IssueKind codec) => codec switch
     {

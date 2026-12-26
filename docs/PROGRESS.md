@@ -16,8 +16,8 @@
 | M0.6 Fixture bổ sung (chart, SmartArt, glossary, even-page…) | ⬜ Chưa làm | xem mục "Khoảng trống" |
 | M0.7 Cài .NET 10 SDK | ✅ Xong | .NET SDK 10.0.405 |
 | M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **101/101 test PASS**; golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
-| M2 Avalonia UI | 🟡 Đang làm | `src/WordKey.App` + `tests/WordKey.App.Tests` theo `docs/UI_UX.md` |
-| M3 Gia cố & phát hành v1.0 | ⬜ Chưa bắt đầu | |
+| M2 Avalonia UI | ✅ Xong | `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/45 test PASS**), `--smoke-test` mã 0, snapshot headless 8 trạng thái + 880×600; D-014 vẫn đề xuất; M2.7 một phần |
+| M3 Gia cố & phát hành v1.0 | 🟡 Đang làm | publish win-x64 tự chứa + zip + GitHub Release; ký số cần chứng chỉ |
 | M4 `.doc` (ưu tiên ngay sau v1.0) | ⬜ Chưa bắt đầu | **bắt buộc ngay sau phát hành đầu tiên** |
 
 ## Đã hoàn thành
@@ -86,16 +86,42 @@
 **CI**
 - `.github/workflows/ci.yml`: job engine (.NET 10: restore → build Release → `dotnet test` → `run-fixtures.cs`) và job fixture (Python 3.12: codec self-test + `validate_fixtures.py`).
 
+### 2026-12-26 — M2: giao diện Avalonia 11 (MVVM), branding, 45 test ViewModel
+
+**Branding & nhúng tài nguyên**
+- `tools/branding/generate_icons.py` (Pillow + vẽ tay SVG) → `assets/branding/logo.svg`, `wordkey.ico` (16/20/24/32/48/64/128/256), `wordkey-256.png`; bản sao trong `src/WordKey.App/Assets/` (`wordkey.ico` làm `ApplicationIcon` + `Window.Icon`, `logo-256.png` ở title bar/overlay Giới thiệu).
+- Logo: tờ tài liệu bo góc + chữ "A" cách điệu có nét kéo thành dấu tích, Word Blue `#185ABD`.
+
+**App (`src/WordKey.App`, Avalonia 11.3.24, net10.0, MVVM)**
+- `ViewModels/`: `ObservableObject`, `RelayCommand`/`AsyncRelayCommand` (thêm `ExecuteAsync` cho test), `CodecCatalog` (nhãn 7 codec cụ thể + `PreviewLabel`), `ErrorMessages` (map `WordKeyErrorCode` → tiêu đề/chi tiết; `.doc`/`.docm` riêng, `UnsupportedFormat` từ engine thắng cho `.docx` có macro), `IssueDetailViewModel` (9 lựa chọn: Tự động + 7 codec + Giữ nguyên; preview tức thời), `RunChoiceViewModel` (phương án cho run `Ambiguous` + `Giữ nguyên nội dung`), `FileItemViewModel` (state machine `Analyzing/Ready/NeedsChoice/Fixing/Fixed/Clean/Error`; subline, badge, nhóm vấn đề, font sẽ đổi, ngoại lệ, kết quả, lựa chọn thủ công theo `RunIssue.Key`), `MainViewModel` (hàng đợi phân tích tuần tự + TCS theo item; sửa lô tuần tự có hủy; CTA/summary/status; nạp file/thư mục/hint; overlay; phím tắt logic).
+- `Services/`: `IShellService`/`ShellService` (picker `StorageProvider` lọc `*.docx`, mở tệp/thư mục bằng `Process.Start`, `explorer /select,` trên Windows), `AppSettings` (lưu kích thước/vị trí cửa sổ vào `%LocalAppData%\WordKey\settings.json`, kẹp theo vùng màn hình).
+- `MainWindow.axaml(.cs)`: title bar tùy biến (logo, wordmark, preset, menu `⋯`, nút min/max/close), vùng thả viền nét đứt (vẽ bằng `Rectangle` vì `Border` không hỗ trợ dashed), danh sách file + badge + `×` + menu chuột phải + double-click, panel chi tiết theo trạng thái (kế hoạch, ngoại lệ, lựa chọn codec, chi tiết mở rộng + selector codec từng run, kết quả), bottom bar (`+ Thêm tệp`, hint, status/link `N tệp cần chọn`, CTA + nút phụ), overlay kéo thả, 3 overlay (Phím tắt / Giới thiệu / Ghi đè ngoại lệ).
+- Bàn phím (gắn tunnel trên Window): Ctrl+O, Ctrl+Shift+O, F1, Esc (overlay → hủy sửa → thu gọn chi tiết → bỏ chọn), Delete, ↑/↓, Enter; bỏ qua phím danh sách khi focus ở ComboBox/TextBox/MenuItem; Enter không kích hoạt khi focus Button/CheckBox. Kéo thả dùng API mới `DataTransfer`/`IAsyncDataTransfer`/`DataFormat.File` của Avalonia 11.3.
+- `Styles/Theme.axaml`: token màu Word Blue (`#185ABD`, `#124A9C`, `#EAF2FB`, `#F5F6F8`, `#E1E4E8`, success `#107C10`, warning `#C77700`, danger `#C50F1F`…), typography, style button/card/badge/link/icon/caption/codec/keycap/thanh tiến trình mảnh, accent trái 3px cho hàng đang chọn.
+- `Program.cs`: `--smoke-test` mở `MainWindow` ẩn, đóng ngay sau khi hiển thị và thoát mã 0 (dùng kiểm tra XAML/khởi tạo).
+- Engine: thêm `IWordKeyEngine` và `WordKeyEngine.PreviewCodec(text, kind)`; `WordKey.slnx` cập nhật thêm `WordKey.App` + `WordKey.App.Tests`.
+
+**Kiểm chứng**
+- Build solution: **0 warning, 0 error**. `WordKey.exe --smoke-test`: **exit 0**.
+- `tests/WordKey.App.Tests`: **45/45 PASS** — `CodecCatalogTests` (nhãn/preview round-trip, error copy), `MainViewModelTests` (rỗng, fixture 01/07/10/12/13, `.doc/.docm` → hàng lỗi, `.pdf/.txt` → hint + tự ẩn sau ~3 giây, trùng đường dẫn, thư mục không đệ quy, picker, drag state, xóa khi đang phân tích → hủy token), `FixFlowTests` (sửa 1 file: output `ten_Unicode.docx`, hash nguồn không đổi, CTA `Mở tệp` + phụ `Mở thư mục`, summary/font; trùng tên `(2)`; nhiều file + chọn file để retarget CTA; font-only fixture 12; ngoại lệ fixture 10 + `FixedExceptionItems`; ghi đè bật/tắt; `Giữ nguyên` toàn bộ → chỉ chuẩn hóa font; hủy giữa lô giữ file đã sửa; lỗi phân tích/sửa + thử lại; lỗi một file không chặn file khác; kết quả `Changed=false` → Clean không tạo bản sao; cảnh báo từ `FixResult`), `SelectionTests` (file `Ambiguous`: NeedsChoice → chọn TCVN3 → Ready → sửa ghi đè văn bản đúng, `Giữ nguyên nội dung` → Clean không gọi Fix, trộn file Ready + NeedsChoice, selector inline đổi preview/nhóm/subline và sống qua phân tích lại), `KeyboardAndOverlayTests` (chọn/xóa/clamp, Enter, overlay + Esc, Esc hủy sửa, toggle ghi đè phân tích lại + chặn khi đang phân tích, picker bất đồng bộ).
+- Snapshot giao diện bằng Avalonia.Headless + Skia (script tạm ngoài repo): 8 ảnh 1040×700 (rỗng; Ready + ngoại lệ fixture 10; Cần chọn; Đã sửa; Phím tắt; Ghi đè; Giới thiệu; chi tiết mở rộng) + ảnh 880×600. Đã chỉnh từ vùng nhìn: nút `⋯` dùng 3 chấm thay glyph font, vùng thả nét đứt, bottom bar ẩn khi rỗng, accent trái thay đổi viền/padding hàng chọn, hint trong vùng thả khi danh sách rỗng.
+- CI: thêm job `app` (ubuntu, `dotnet test tests/WordKey.App.Tests/... -c Release`).
+
+**Khoảng trống M2 (trung thực)**
+- Chưa có file Word thật của người dùng; toàn bộ kiểm chứng trên 13 fixture tổng hợp.
+- Chưa kiểm thử bằng trình đọc màn hình thật (Narrator) và trên DPI 150/200% vật lý; panel dạng drawer cho màn hình rất hẹp chưa làm (MinWidth 880).
+- M2.7 chỉ một phần: nhãn codec + copy lỗi tập trung; copy còn lại nằm trong XAML, chưa có `resx`/JSON.
+- D-014 (file sạch → không tạo bản sao) vẫn là **đề xuất**, UI đang hiện thực theo hướng này chờ người dùng xác nhận.
+
 ## Đang làm
 
-- M2: dựng `src/WordKey.App` (Avalonia 11 + MVVM) theo `docs/UI_UX.md`, nối `WordKeyEngine.AnalyzeAsync`/`FixAsync`; `tests/WordKey.App.Tests` cho ViewModel.
+- M3: publish self-contained win-x64, đóng gói zip + GitHub Release, changelog/tài liệu người dùng.
 
 ## Kế tiếp (theo thứ tự)
 
-1. **M2 Avalonia UI**: hoàn thiện màn hình chính, trạng thái file, chọn codec thủ công, ghi đè ngoại lệ, test ViewModel; xác nhận D-014 với người dùng.
-2. **M3**: publish tự chứa win-x64, icon/metadata, changelog, tài liệu người dùng; ký số installer khi có chứng chỉ.
-3. Hoàn thiện các fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/CP1258 `.docx`).
-4. **M4: `.doc` ngay sau phát hành đầu tiên**.
+1. **M3**: publish tự chứa win-x64 (script `tools/build/`), changelog, README hướng dẫn dùng; ký số installer khi có chứng chỉ.
+2. Hoàn thiện các fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/CP1258 `.docx`).
+3. **M4: `.doc` ngay sau phát hành đầu tiên**.
 
 ## Khoảng trống đã biết (chưa có fixture / chưa kiểm chứng)
 

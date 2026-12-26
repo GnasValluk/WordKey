@@ -1,6 +1,6 @@
 # Kế hoạch phát triển WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 101 test xanh, golden 13/13, CP1258, script Word output, CI); M2 đang dựng**
+Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 101 test xanh, golden 13/13, CP1258, script Word output, CI); M2 hoàn tất (Avalonia 11 + MVVM, 45 test ViewModel xanh, snapshot headless 8 trạng thái, `--smoke-test` mã 0); M3 đang làm**
 
 ## 1. Mục tiêu sản phẩm
 
@@ -77,33 +77,36 @@ M0.6 (fixture bổ sung) vẫn để mở, không chặn M2.
 
 **Tiêu chí nghiệm thu M1:** engine xử lý đúng cả 13 fixture (text + font + ngoại lệ); idempotent (chạy lại trên output không đổi gì); không sửa file gốc; file kết quả mở sạch trong Word; unit test coverage phần codec/analyzer cao.
 
-### M2 — Giao diện desktop Windows (4–6 ngày)
+### M2 — Giao diện desktop Windows (4–6 ngày) — ✅ xong (D-014 vẫn đề xuất)
 
 Mục tiêu: app Avalonia 11 hoàn chỉnh theo `docs/UI_UX.md`, dùng engine M1.
+Hiện trạng 2026-12-26: `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/45 PASS**), build 0 warning,
+`WordKey.exe --smoke-test` mã 0, snapshot headless 8 trạng thái + 880×600 đã xem xét; chưa có file Word thật của người dùng.
 
-| # | Hạng mục | Chi tiết |
-|---|---|---|
-| M2.1 | Khung app + design system | Theme màu Word Blue, typography Segoe UI Variable, control styles, icon/logo SVG+ICO |
-| M2.2 | Màn hình chính | Vùng kéo thả, danh sách file, badge trạng thái, CTA duy nhất "Sửa N tệp", trạng thái rỗng/đang xử lý/lỗi/thành công |
-| M2.3 | Phân tích tự động + chi tiết | Analyze sau khi thả (debounce/cancel), right detail pane: vấn đề, run/đoạn, codec, độ tin cậy, ngoại lệ |
-| M2.4 | Sửa & kết quả | Tiến trình theo file, kết quả từng file (đã sửa/lỗi/bỏ qua), nút "Mở file" / "Mở thư mục", xử lý trùng tên |
-| M2.5 | Tương tác nâng cao | Chọn codec thủ công cho run độ tin cậy thấp; opt-in ghi đè ngoại lệ (ẩn trong menu/tùy chọn, mặc định tắt); kéo thả file/thư mục; phím tắt; ghi nhớ cửa sổ |
-| M2.6 | Trạng thái lỗi & biên | File bị khóa/đang mở, dung lượng lớn, nhiều file, đường dẫn dài/tiếng Việt, hủy giữa chừng, thông báo ngắn gọn |
-| M2.7 | Đa ngôn ngữ (chuẩn bị) | Chuỗi UI tập trung (resx/JSON), mặc định tiếng Việt; không phức tạp hóa MVP |
+| # | Hạng mục | Trạng thái | Chi tiết |
+|---|---|---|---|
+| M2.1 | Khung app + design system | ✅ | Theme token Word Blue (`Styles/Theme.axaml`), Segoe UI Variable, logo/icon SVG+ICO (`tools/branding/generate_icons.py` → `assets/branding`, `src/WordKey.App/Assets`) |
+| M2.2 | Màn hình chính | ✅ | Vùng kéo thả (viền nét đứt), danh sách file, badge trạng thái, CTA duy nhất `Sửa N tệp`, trạng thái rỗng/đang xử lý/lỗi/thành công |
+| M2.3 | Phân tích tự động + chi tiết | ✅ | Phân tích tuần tự có `CancellationToken` theo item, xóa khi đang phân tích hủy; panel chi tiết: vấn đề, run/đoạn, codec, độ tin cậy, ngoại lệ |
+| M2.4 | Sửa & kết quả | ✅ | Tiến trình theo file, kết quả từng file (đã sửa/lỗi/chuẩn), CTA `Mở tệp`/`Mở thư mục` + phụ, xử lý trùng tên, bản gốc giữ nguyên |
+| M2.5 | Tương tác nâng cao | ✅ | Chọn codec thủ công cho từng run (kể cả khi độ tin cậy thấp), opt-in ghi đè ngoại lệ (mặc định tắt), kéo thả file/thư mục, phím tắt, ghi nhớ cửa sổ |
+| M2.6 | Trạng thái lỗi & biên | ✅ | File bị khóa/đang mở, `.doc/.docm/...` thành hàng lỗi, `.pdf`/`.txt` bỏ qua + hint 3 giây, hủy giữa chừng, lỗi một file không chặn file khác, copy ngắn gọn |
+| M2.7 | Đa ngôn ngữ (chuẩn bị) | 🟡 Một phần | Nhãn codec + copy lỗi tập trung (`CodecCatalog`, `ErrorMessages`); copy còn lại nằm trực tiếp trong XAML; chưa có `resx`/JSON — đủ cho MVP tiếng Việt |
 
 **Tiêu chí nghiệm thu M2:** quy trình "thả → xem → một click → mở file" mượt, không nhấp nháy/không chặn UI; không có dialog thừa; UI đúng thương hiệu; test thủ công với 13 fixture và vài file Word thật do người dùng cung cấp sau này.
+Đã kiểm chứng: 45 test ViewModel (engine thật trên bản sao fixture + fake shell/cancel/lỗi), `--smoke-test`, snapshot headless. Chưa kiểm chứng: file Word thật của người dùng, trình đọc màn hình thật, DPI 150/200% trên màn hình vật lý (xem `docs/PROGRESS.md`).
 
-### M3 — Gia cố & phát hành (3–5 ngày)
+### M3 — Gia cố & phát hành (3–5 ngày) — 🟡 đang làm
 
-| # | Hạng mục | Chi tiết |
-|---|---|---|
-| M3.1 | Hiệu năng & bộ nhớ | Văn bản lớn (hàng trăm trang, nhiều ảnh), batch hàng chục file, streaming/chunk hợp lý; đo và ghi lại |
-| M3.2 | Bảo mật & an toàn file | Không thực thi macro, không ghi đè, kiểm tra đường dẫn, xử lý zip bomb, không gửi dữ liệu ra mạng (offline) |
-| M3.3 | Fuzz/hồi quy | File hỏng một phần, thiếu part, XML lạ, Unicode lạ; không crash, báo lỗi rõ |
-| M3.4 | Đóng gói & ký số | Velopack hoặc MSIX, icon, metadata, cài/gỡ/cập nhật; ký bằng chứng chỉ trước phát hành |
-| M3.5 | Thử nghiệm Word thật | Mở file kết quả trên Word 2016/2019/365, kiểm tra in ấn, field, comment, track changes, công thức |
-| M3.6 | Tài liệu người dùng | Trợ giúp ngắn trong app (phím tắt, xử lý lỗi thường gặp), changelog, trang giới thiệu |
-| M3.7 | Phát hành v1.0 | Tag/release, ghi chú phát hành, thu thập phản hồi |
+| # | Hạng mục | Trạng thái | Chi tiết |
+|---|---|---|---|
+| M3.1 | Hiệu năng & bộ nhớ | ⬜ | Văn bản lớn (hàng trăm trang, nhiều ảnh), batch hàng chục file, streaming/chunk hợp lý; đo và ghi lại |
+| M3.2 | Bảo mật & an toàn file | 🟡 | Đã có: không thực thi macro, không ghi đè, kiểm tra đường dẫn, giới hạn zip bomb (D-015), offline hoàn toàn; còn rà soát/bổ sung test fuzz |
+| M3.3 | Fuzz/hồi quy | ⬜ | File hỏng một phần, thiếu part, XML lạ, Unicode lạ; không crash, báo lỗi rõ |
+| M3.4 | Đóng gói & ký số | 🟡 | Publish self-contained win-x64 + zip phát hành, icon/metadata (đang làm); ký số installer cần chứng chỉ (chưa có) |
+| M3.5 | Thử nghiệm Word thật | 🟡 | Word 16.0 mở sạch 26/26 fixture + 12/12 output engine, thống kê trùng golden; chưa kiểm tra trực quan/in ấn/Word 2016/2019 |
+| M3.6 | Tài liệu người dùng | 🟡 | Phím tắt + giới thiệu trong app, README, changelog (đang làm); chưa có trang giới thiệu |
+| M3.7 | Phát hành v1.0 | 🟡 | Tag + GitHub Release kèm zip (đang làm); thu thập phản hồi sau phát hành |
 
 **Tiêu chí nghiệm thu M3:** bản cài chạy trên máy sạch Windows 10 22H2/11; không lỗi blocker/major; thời gian xử lý file điển hình ở mức chấp nhận được; đã ký số.
 

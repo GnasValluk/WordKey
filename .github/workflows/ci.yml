@@ -27,6 +27,19 @@ jobs:
       - name: Run engine over all fixtures
         run: dotnet run tools/engine/run-fixtures.cs -- --fixtures fixtures --out "$RUNNER_TEMP/wk-engine-out"
 
+  app:
+    name: App (.NET 10, ViewModel tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore WordKey.slnx
+      - name: Test app view models (builds App + Engine + tests)
+        run: dotnet test tests/WordKey.App.Tests/WordKey.App.Tests.csproj -c Release --logger "console;verbosity=normal"
+
   fixtures:
     name: Fixtures (Python)
     runs-on: ubuntu-latest

@@ -1,0 +1,52 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WordKey.App.App"
+             RequestedThemeVariant="Light">
+  <Application.Resources>
+    <!-- Design tokens: docs/UI_UX.md §2.2 -->
+    <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#185ABD" />
+    <SolidColorBrush x:Key="BrandHoverBrush" Color="#124A9C" />
+    <SolidColorBrush x:Key="BrandTintBrush" Color="#EAF2FB" />
+    <SolidColorBrush x:Key="BrandTintHoverBrush" Color="#DCEAF8" />
+    <SolidColorBrush x:Key="CanvasBrush" Color="#F5F6F8" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#F9FAFB" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1F2328" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#5B6470" />
+    <SolidColorBrush x:Key="LineBrush" Color="#E1E4E8" />
+    <SolidColorBrush x:Key="LineStrongBrush" Color="#D0D7DE" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#107C10" />
+    <SolidColorBrush x:Key="SuccessTintBrush" Color="#EAF7EA" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#C77700" />
+    <SolidColorBrush x:Key="WarningTintBrush" Color="#FFF6E5" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#C50F1F" />
+    <SolidColorBrush x:Key="DangerTintBrush" Color="#FDF2F2" />
+    <SolidColorBrush x:Key="DangerHoverTintBrush" Color="#FDE7E9" />
+    <SolidColorBrush x:Key="DisabledBrush" Color="#C9D3E0" />
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#F0F2F5" />
+    <SolidColorBrush x:Key="PressedBrush" Color="#ECEFF3" />
+
+    <!-- Line icons (24 viewBox) -->
+    <StreamGeometry x:Key="IconDocument">M6,2 H14 L20,8 V22 H6 Z M14,2 V8 H20</StreamGeometry>
+    <StreamGeometry x:Key="IconCheckCircle">M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M8,12 L11,15 L16,9</StreamGeometry>
+    <StreamGeometry x:Key="IconAlert">M12,3 L22,20 H2 Z M12,9 V14 M12,17 V17.01</StreamGeometry>
+    <StreamGeometry x:Key="IconError">M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,7 V13 M12,16 V16.01</StreamGeometry>
+    <StreamGeometry x:Key="IconX">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
+    <StreamGeometry x:Key="IconPlus">M12,5 V19 M5,12 H19</StreamGeometry>
+    <StreamGeometry x:Key="IconFolder">M3,6 H10 L12,8 H21 V20 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconOpen">M14,4 H20 V10 M20,4 L11,13 M18,14 V20 H4 V6 H10</StreamGeometry>
+    <StreamGeometry x:Key="IconUpload">M12,16 V4 M7,9 L12,4 L17,9 M4,17 V20 H20 V17</StreamGeometry>
+    <StreamGeometry x:Key="IconMore">M5,12 L5.01,12 M12,12 L12.01,12 M19,12 L19.01,12</StreamGeometry>
+    <StreamGeometry x:Key="IconMinimize">M6,12 H18</StreamGeometry>
+    <StreamGeometry x:Key="IconMaximize">M6,6 H18 V18 H6 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconRestore">M8,8 H18 V18 H8 Z M6,16 V6 H16</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronDown">M6,9 L12,15 L18,9</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronUp">M6,15 L12,9 L18,15</StreamGeometry>
+    <StreamGeometry x:Key="IconRetry">M4,12 A8,8 0 1 1 7.2,18.4 M4,12 V6 M4,12 H10</StreamGeometry>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://WordKey/Styles/Theme.axaml" />
+  </Application.Styles>
+</Application>
