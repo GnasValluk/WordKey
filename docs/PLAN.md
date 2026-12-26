@@ -1,6 +1,6 @@
 # Kế hoạch phát triển WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 101 test xanh, golden 13/13, CP1258, script Word output, CI); M2 hoàn tất (Avalonia 11 + MVVM, 45 test ViewModel xanh, snapshot headless 8 trạng thái, `--smoke-test` mã 0); M3 đang làm**
+Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 108 test xanh, golden 13/13, CP1258, script Word output, CI); M2 hoàn tất (Avalonia 11 + MVVM, 45 test ViewModel xanh, snapshot headless 8 trạng thái, `--smoke-test` mã 0); M3 phần chính xong (v1.0.0 portable win-x64 chưa ký số, zip + SHA-256, GitHub Release, `release.yml`, test chịu lỗi, benchmark); M4 `.doc` chưa bắt đầu (ưu tiên ngay sau v1.0)**
 
 ## 1. Mục tiêu sản phẩm
 
@@ -96,17 +96,17 @@ Hiện trạng 2026-12-26: `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/4
 **Tiêu chí nghiệm thu M2:** quy trình "thả → xem → một click → mở file" mượt, không nhấp nháy/không chặn UI; không có dialog thừa; UI đúng thương hiệu; test thủ công với 13 fixture và vài file Word thật do người dùng cung cấp sau này.
 Đã kiểm chứng: 45 test ViewModel (engine thật trên bản sao fixture + fake shell/cancel/lỗi), `--smoke-test`, snapshot headless. Chưa kiểm chứng: file Word thật của người dùng, trình đọc màn hình thật, DPI 150/200% trên màn hình vật lý (xem `docs/PROGRESS.md`).
 
-### M3 — Gia cố & phát hành (3–5 ngày) — 🟡 đang làm
+### M3 — Gia cố & phát hành (3–5 ngày) — 🟡 phần chính xong (v1.0.0 chưa ký số)
 
 | # | Hạng mục | Trạng thái | Chi tiết |
 |---|---|---|---|
-| M3.1 | Hiệu năng & bộ nhớ | ⬜ | Văn bản lớn (hàng trăm trang, nhiều ảnh), batch hàng chục file, streaming/chunk hợp lý; đo và ghi lại |
-| M3.2 | Bảo mật & an toàn file | 🟡 | Đã có: không thực thi macro, không ghi đè, kiểm tra đường dẫn, giới hạn zip bomb (D-015), offline hoàn toàn; còn rà soát/bổ sung test fuzz |
-| M3.3 | Fuzz/hồi quy | ⬜ | File hỏng một phần, thiếu part, XML lạ, Unicode lạ; không crash, báo lỗi rõ |
-| M3.4 | Đóng gói & ký số | 🟡 | Publish self-contained win-x64 + zip phát hành, icon/metadata (đang làm); ký số installer cần chứng chỉ (chưa có) |
+| M3.1 | Hiệu năng & bộ nhớ | 🟡 | Đo 1 lần (máy dev, tài liệu tổng hợp 3.007 đoạn, 42 KB, không ảnh): Analyze 659 ms, Fix 3.105 ms, lần 2 212 ms. Chưa đo tài liệu lớn có ảnh / batch hàng chục tệp; chưa tối ưu thêm |
+| M3.2 | Bảo mật & an toàn file | ✅ | Không thực thi macro, không ghi đè, kiểm tra đường dẫn, giới hạn zip bomb (D-015), offline hoàn toàn; test byte ngẫu nhiên/XML hỏng/payload ZIP hỏng |
+| M3.3 | Fuzz/hồi quy | 🟡 | 7 test chịu lỗi (`RobustnessTests`): tệp cắt cụt, XML hỏng, payload ZIP hỏng, 40 biến thể lật byte; chưa fuzz có hệ thống/Unicode lạ chuyên sâu |
+| M3.4 | Đóng gói & ký số | 🟡 | Publish self-contained single-file win-x64 (47.3 MB) + zip (41.9 MB) + SHA-256 + `--smoke-test` trên bản publish; **chưa ký số**, chưa có installer/MSIX/Velopack/auto-update (cần chứng chỉ) |
 | M3.5 | Thử nghiệm Word thật | 🟡 | Word 16.0 mở sạch 26/26 fixture + 12/12 output engine, thống kê trùng golden; chưa kiểm tra trực quan/in ấn/Word 2016/2019 |
-| M3.6 | Tài liệu người dùng | 🟡 | Phím tắt + giới thiệu trong app, README, changelog (đang làm); chưa có trang giới thiệu |
-| M3.7 | Phát hành v1.0 | 🟡 | Tag + GitHub Release kèm zip (đang làm); thu thập phản hồi sau phát hành |
+| M3.6 | Tài liệu người dùng | ✅ | Phím tắt + giới thiệu trong app, README, `CHANGELOG.md`, `docs/releases/v1.0.0.md`, `README.txt` trong zip; chưa có trang giới thiệu riêng |
+| M3.7 | Phát hành v1.0 | ✅ | GitHub Release `v1.0.0` kèm zip + `.sha256`; workflow `release.yml` tái lập từ tag |
 
 **Tiêu chí nghiệm thu M3:** bản cài chạy trên máy sạch Windows 10 22H2/11; không lỗi blocker/major; thời gian xử lý file điển hình ở mức chấp nhận được; đã ký số.
 

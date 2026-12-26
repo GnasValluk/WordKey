@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish win-x64 package and GitHub Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish, smoke-test and package
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ./tools/build/publish.ps1 -Version ("$env:TAG".TrimStart('v'))
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = "$env:TAG".TrimStart('v')
+          $zip = "artifacts/release/WordKey-v$version-win-x64.zip"
+          $sha = "$zip.sha256"
+          $notes = "docs/releases/$env:TAG.md"
+          $notesArgs = @('--generate-notes')
+          if (Test-Path -LiteralPath $notes) { $notesArgs = @('--notes-file', $notes) }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG $zip $sha @notesArgs --title "WordKey $env:TAG" --verify-tag
+          } else {
+            gh release upload $env:TAG $zip $sha --clobber
+            gh release edit $env:TAG @notesArgs
+          }
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release step failed with exit code $LASTEXITCODE" }

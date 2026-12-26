@@ -54,7 +54,8 @@ long-term: it must be implemented **immediately after the first release** (M4, s
 - **Done (M1, complete):** .NET 10 SDK 10.0.405 installed; `WordKey.slnx`,
   `src/WordKey.Engine` (codecs incl. CP1258 mojibake, detector/scorer, intake/rejection,
   font normalizer, exception collector, output verifier,
-  `WordKeyEngine.AnalyzeAsync`/`FixAsync`), `tests/WordKey.Engine.Tests` (**101/101 PASS**).
+  `WordKeyEngine.AnalyzeAsync`/`FixAsync`), `tests/WordKey.Engine.Tests` (**108/108 PASS**:
+  101 M1 + 7 robustness tests added in M3).
   Engine outputs match golden fixtures semantically **13/13**, fixture 13 is a no-op,
   second pass is idempotent, and all 12 engine outputs open cleanly in Word COM with
   statistics equal to the goldens.
@@ -67,7 +68,14 @@ long-term: it must be implemented **immediately after the first release** (M4, s
   `WordKeyEngine.PreviewCodec` added to Engine. D-020 records UI rules. M2.7 (resx) is partial;
   `docs/UI_UX.md` §12 shows what is NOT verified (real screen reader, physical DPI 150/200%,
   real user documents, narrow-screen drawer). D-014 still **proposed** (UI implements it).
-- **In progress:** packaging/release (M3: publish win-x64, zip, GitHub Release, changelog).
+- **Done (M3, main part; D-021):** `tools/build/publish.ps1` → self-contained single-file
+  `win-x64` `WordKey.exe` (~47 MB) + `WordKey-v1.0.0-win-x64.zip` (~42 MB, contains
+  `WordKey.exe` + `README.txt`) + `.sha256`; published exe smoke-tested (`--smoke-test` exit 0).
+  `CHANGELOG.md`, `docs/releases/v1.0.0.md`, `.github/workflows/release.yml` (tags `v*`,
+  windows-latest, `gh release create`/`upload --clobber`), GitHub Release `v1.0.0`.
+  `RobustnessTests` (7 tests). Benchmark (dev machine, synthetic 3,007 paragraphs, 42 KB, no
+  images): analyze 659 ms, fix 3,105 ms, second pass 212 ms. Still open: code signing, installer/
+  auto-update, Word 2016/2019, visual/print check, large real-document perf, LICENSE (D-012).
 - **Not started:** M0.6 extra fixtures, M4 items (`.doc` first). Signing needs a certificate (not available).
 - **Environment facts:** Python 3.12.10 with python-docx 1.2.0, lxml, Pillow, fontTools,
   openpyxl; **.NET SDK 10.0.405** installed. Word is at
@@ -150,9 +158,10 @@ and git-ignored; the `.docx` fixtures + `manifest.json` are the artifacts to kee
 
 ## Next actions (in order)
 
-1. Finish M3: publish script under `tools/build/`, self-contained win-x64 zip, smoke-launch published exe,
-   `CHANGELOG.md`, README download/run section, GitHub Release + tag. Signing waits for a certificate.
-2. Extra M0.6 fixtures (chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`); then M4 — `.doc` first.
+1. M4 — `.doc` (Word 97–2003) first, as promised in the v1.0.0 release notes; then `.docm`/`.dotx`
+   and extra presets/fonts. Extra M0.6 fixtures (chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`).
+2. Remaining M3 gaps: code-signed installer (Velopack/MSIX) when a certificate exists, large-document/
+   batch benchmarks, Word 2016/2019 and visual/print checks, LICENSE decision (D-012).
 3. Confirm D-014 with the user (clean file → no `_Unicode` copy); update `docs/DECISIONS.md` when confirmed.
 4. Update `docs/PROGRESS.md` at every step; log new decisions in `docs/DECISIONS.md`.
 5. Commit and push to `origin/main` after each meaningful unit (CI runs on push/PR).
@@ -167,6 +176,8 @@ dotnet test tests\WordKey.App.Tests\WordKey.App.Tests.csproj
 dotnet run --project src\WordKey.App\WordKey.App.csproj          # run the app
 Start-Process src\WordKey.App\bin\Debug\net10.0\WordKey.exe -ArgumentList '--smoke-test' -PassThru -Wait
 dotnet run tools\engine\run-fixtures.cs -- --fixtures fixtures --out artifacts\engine-out
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\publish.ps1 -Version 1.0.0
+#   -> artifacts\publish\win-x64\WordKey.exe, smoke-test, artifacts\release\WordKey-v1.0.0-win-x64.zip(+ .sha256)
 ```
 
 - App tests run headless (no Avalonia runtime): `MainViewModel(IWordKeyEngine, IShellService)` with

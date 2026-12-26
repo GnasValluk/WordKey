@@ -15,9 +15,9 @@
 | M0.5 Tài liệu + agent notes | ✅ Xong | README, AGENTS, docs/* |
 | M0.6 Fixture bổ sung (chart, SmartArt, glossary, even-page…) | ⬜ Chưa làm | xem mục "Khoảng trống" |
 | M0.7 Cài .NET 10 SDK | ✅ Xong | .NET SDK 10.0.405 |
-| M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **101/101 test PASS**; golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
+| M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **108/108 test PASS** (101 M1 + 7 test chịu lỗi M3.3); golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
 | M2 Avalonia UI | ✅ Xong | `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/45 test PASS**), `--smoke-test` mã 0, snapshot headless 8 trạng thái + 880×600; D-014 vẫn đề xuất; M2.7 một phần |
-| M3 Gia cố & phát hành v1.0 | 🟡 Đang làm | publish win-x64 tự chứa + zip + GitHub Release; ký số cần chứng chỉ |
+| M3 Gia cố & phát hành v1.0 | 🟡 Phần chính xong | publish win-x64 tự chứa (47.3 MB) + zip (41.9 MB) + GitHub Release v1.0.0 + `release.yml` + 7 test chịu lỗi + benchmark; **chưa ký số** (thiếu chứng chỉ), chưa có installer/auto-update |
 | M4 `.doc` (ưu tiên ngay sau v1.0) | ⬜ Chưa bắt đầu | **bắt buộc ngay sau phát hành đầu tiên** |
 
 ## Đã hoàn thành
@@ -113,15 +113,38 @@
 - M2.7 chỉ một phần: nhãn codec + copy lỗi tập trung; copy còn lại nằm trong XAML, chưa có `resx`/JSON.
 - D-014 (file sạch → không tạo bản sao) vẫn là **đề xuất**, UI đang hiện thực theo hướng này chờ người dùng xác nhận.
 
+### 2026-12-26 — M3: đóng gói phát hành v1.0.0, test chịu lỗi, benchmark, tài liệu phát hành
+
+**Đóng gói & phát hành (D-021)**
+- `tools/build/publish.ps1`: `dotnet publish src\WordKey.App -c Release -r win-x64 --self-contained true` với `PublishSingleFile=true`, `IncludeNativeLibrariesForSelfExtract=true`, `EnableCompressionInSingleFile=true`, `PublishTrimmed=false`, `DebugType=none`, `DebugSymbols=false`; chạy chính `WordKey.exe` đã publish với `--smoke-test` (timeout 30 giây, yêu cầu exit 0); đóng gói `artifacts\release\WordKey-v<Version>-win-x64.zip` gồm `WordKey.exe` + `README.txt` (UTF-8 có BOM, thay `__VERSION__`) và tệp SHA-256 `.sha256`.
+- Kết quả publish v1.0.0: `WordKey.exe` **47.3 MB** (một tệp, tự chứa .NET 10), zip **41.9 MB**, SHA-256 `5c609be3481a6796bb5c55877c399f9c3eea2055810d0e0bf1bc7a87f4f7c03c`. Đã giải nén zip ra thư mục tạm và chạy lại smoke test: **exit 0**; nội dung zip đúng 2 tệp ở gốc, SHA khớp file `.sha256`.
+- `tools/build/README-release.txt`: hướng dẫn dùng ngắn gọn kèm trong zip (yêu cầu Windows 10 22H2/11 x64, các bước dùng, phạm vi xử lý, phím tắt, lưu ý chưa ký số + mới kiểm chứng trên fixture tổng hợp).
+- `CHANGELOG.md` (Keep a Changelog, tiếng Việt) + `docs/releases/v1.0.0.md` (release notes).
+- `.github/workflows/release.yml`: trigger `push` tag `v*`, runner `windows-latest`, `contents: write`; chạy `publish.ps1 -Version` (kèm smoke-test) rồi `gh release create`/`upload --clobber` + `gh release edit` với notes `docs/releases/<tag>.md`.
+- GitHub Release `v1.0.0` tạo tại commit phát hành, đính kèm zip + `.sha256` (tạo thủ công bằng `gh release create`; workflow sẽ chạy lại như một kiểm tra tái lập — trạng thái ghi ở cuối mục này).
+
+**Chịu lỗi (M3.3)**
+- `tests/WordKey.Engine.Tests/RobustnessTests.cs` (7 test): tệp cắt cụt 0/4/60/512 byte, `word/document.xml` hỏng XML, payload ZIP hỏng (sửa byte trong vùng nén, giữ nguyên central directory), 40 biến thể lật 1–4 byte ngẫu nhiên (seed 20261226). Tất cả phải ném `WordKeyException` (không rò rỉ exception khác) và không để lại tệp tạm `~wordkey-*`. Tổng test engine: **108/108 PASS**.
+
+**Hiệu năng (M3.1 — số tham khảo trên máy dev)**
+- Tài liệu tổng hợp 3.007 đoạn (lặp 500 lần 6 đoạn của fixture 01; 42.031 byte; không ảnh): Analyze **659 ms**, Fix **3.105 ms** (tạo file mới, verify đầy đủ), Fix lần 2 trên output **212 ms** (`Changed=false`). Chưa đo tài liệu lớn có nhiều ảnh/batch hàng chục tệp; không tối ưu thêm ở v1.0.
+
+**Khoảng trống M3 (trung thực)**
+- **Chưa ký số** (không có chứng chỉ) → zip portable chưa ký, chưa có installer/MSIX/Velopack, chưa có auto-update. Windows SmartScreen có thể cảnh báo.
+- Chưa thử Word 2016/2019; chưa xem trực quan/in ấn output.
+- Chưa chọn giấy phép mã nguồn (D-012 vẫn mở).
+- Chưa có trang giới thiệu riêng (dùng README + GitHub Release).
+
 ## Đang làm
 
-- M3: publish self-contained win-x64, đóng gói zip + GitHub Release, changelog/tài liệu người dùng.
+- Không có hạng mục dở dang. Bước tiếp theo: xác nhận D-014 với người dùng; rà soát M3 còn mở (ký số khi có chứng chỉ, đo tài liệu lớn, Word 2016/2019).
 
 ## Kế tiếp (theo thứ tự)
 
-1. **M3**: publish tự chứa win-x64 (script `tools/build/`), changelog, README hướng dẫn dùng; ký số installer khi có chứng chỉ.
-2. Hoàn thiện các fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/CP1258 `.docx`).
-3. **M4: `.doc` ngay sau phát hành đầu tiên**.
+1. Xác nhận D-014 (tệp sạch → không tạo bản sao `_Unicode`) với người dùng.
+2. **M4: `.doc` (Word 97–2003) ngay sau phát hành đầu tiên**; sau đó `.docm`/`.dotx` và tùy chọn font/preset khác.
+3. Hoàn thiện fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`).
+4. M3 còn mở: ký số installer (khi có chứng chỉ), đo hiệu năng tài liệu lớn/nhiều ảnh + batch, thử Word 2016/2019, xem trực quan/in ấn.
 
 ## Khoảng trống đã biết (chưa có fixture / chưa kiểm chứng)
 
@@ -139,7 +162,7 @@
 
 ## Nhật ký quyết định phát sinh trong ngày
 
-- Xem `docs/DECISIONS.md` (D-001 … D-019). Các điểm mới chốt trong lúc làm fixture:
+- Xem `docs/DECISIONS.md` (D-001 … D-021: D-020 UI/MVVM, D-021 phát hành v1.0.0). Các điểm mới chốt trong lúc làm fixture:
   - Fixture 13 (`13_already_clean`) được tạo bằng cách chuẩn hóa luôn theme/styles/numbering của source để source thực sự "sạch 100%" — dùng để test no-op/idempotent.
   - Fixture 11 mở rộng bảng 4 cột có ô gộp để chứa đủ tiêu đề "Kế hoạch / Thực hiện / Ghi chú".
   - Fixture 12 dùng câu tiếng Anh thuần trong font legacy; bỏ ý định nhồi mã VIQR vào câu tiếng Anh để tránh fixture tự mâu thuẫn.

@@ -2,7 +2,18 @@
 
 Công cụ desktop phát hiện và sửa lỗi font / bảng mã tiếng Việt trong tài liệu Word, chuẩn hóa toàn bộ về **Unicode NFC + Times New Roman** (mặc định hiện tại), giữ nguyên công thức toán và font ký hiệu.
 
-> Trạng thái: **M1 + M2 hoàn tất** — engine .NET 10 (`src/WordKey.Engine`) xử lý đủ 13 fixture, **101/101 test engine xanh**, golden **13/13**, Word COM mở sạch **12/12** output engine; giao diện Avalonia 11 (`src/WordKey.App`) theo `docs/UI_UX.md` với **45/45 test ViewModel xanh**, `--smoke-test` mã 0. Đang làm **M3 — đóng gói & phát hành**.
+> Trạng thái: **v1.0.0 đã phát hành** (zip portable win-x64 tự chứa, **chưa ký số**) — engine .NET 10 (`src/WordKey.Engine`) xử lý đủ 13 fixture, **108/108 test engine xanh**, golden **13/13**, Word COM mở sạch **12/12** output engine; giao diện Avalonia 11 (`src/WordKey.App`) theo `docs/UI_UX.md` với **45/45 test ViewModel xanh**, `--smoke-test` mã 0. **`.doc` (Word 97–2003) là ưu tiên bắt buộc ngay sau bản này (M4)**; xem `docs/PLAN.md`, `docs/PROGRESS.md`, `CHANGELOG.md`.
+
+## Tải về & chạy (người dùng cuối)
+
+Tải `WordKey-v1.0.0-win-x64.zip` (kèm `WordKey-v1.0.0-win-x64.zip.sha256`) tại [GitHub Releases](https://github.com/GnasValluk/WordKey/releases/tag/v1.0.0):
+
+1. Giải nén ra một thư mục bất kỳ, chạy `WordKey.exe` (Windows 10 22H2 / 11 x64; không cần cài .NET).
+2. Kéo thả `.docx` hoặc thư mục chứa `.docx` vào cửa sổ (hoặc `+ Thêm tệp` / `Ctrl+O`).
+3. Xem chi tiết bên phải → bấm **Sửa N tệp** → **Mở tệp** / **Mở thư mục**.
+4. Kết quả là tệp mới `ten_Unicode.docx` cùng thư mục (trùng tên → `ten_Unicode (2).docx`); bản gốc không bị ghi đè.
+
+> Bản dựng **chưa ký số**: Windows SmartScreen có thể cảnh báo lần đầu (More info → Run anyway). Xem `CHANGELOG.md` và `docs/releases/v1.0.0.md` để biết phạm vi và hạn chế đã biết. Duy trì bản phát hành: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\publish.ps1 -Version 1.0.0`; workflow `release.yml` chạy lại từ tag `v*`.
 
 ## Vì sao có repo này
 
@@ -31,12 +42,15 @@ Ngoài phạm vi MVP: `.doc`, `.docm`, file mã hóa/mật khẩu, tài liệu c
 - **.NET 10 LTS + C# + Avalonia 11 (MVVM)** cho desktop.
 - Engine thao tác trực tiếp ZIP/XML OOXML, dùng Open XML SDK để xác thực.
 - Test: xUnit + golden fixtures + smoke test bằng Microsoft Word (COM) trên Windows.
-- Đóng gói: Velopack/MSIX có ký số (chuẩn bị ở M3).
+- Đóng gói v1.0.0: self-contained single-file `win-x64` (`tools/build/publish.ps1`) → zip portable + SHA-256 + GitHub Release (`release.yml`). Ký số installer (Velopack/MSIX) là việc còn mở của M3, cần chứng chỉ.
 
 ## Cấu trúc repo
 
 ```
-.github/workflows/ci.yml   CI: build + test engine, chạy engine qua fixture, validate fixture Python
+.github/workflows/ci.yml      CI: test engine, test app ViewModel, validate fixture Python
+.github/workflows/release.yml Release: publish win-x64 + smoke test + GitHub Release từ tag v*
+CHANGELOG.md                  Lịch sử thay đổi
+tools/build/                  publish.ps1 + README-release.txt (gói zip phát hành)
 AGENTS.md                  Ghi chú vận hành cho coding agent
 README.md                  Tệp này
 docs/
