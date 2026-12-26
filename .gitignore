@@ -1,0 +1,29 @@
+# .NET / build output
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.suo
+*.nupkg
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Generated fixture reports (re-run tools/fixtures scripts to rebuild)
+fixtures/validation-report.json
+fixtures/word-open-report.json
+
+# Word lock/owner files
+~$*
+*.tmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

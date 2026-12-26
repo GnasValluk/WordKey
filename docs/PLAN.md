@@ -1,0 +1,142 @@
+# Kế hoạch phát triển WordKey
+
+Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 gần xong (engine .NET 10 + 96 test xanh, golden 13/13); chưa bắt đầu M2**
+
+## 1. Mục tiêu sản phẩm
+
+WordKey là ứng dụng desktop giúp người dùng Việt Nam:
+
+1. Kéo thả một hoặc nhiều file Word vào app.
+2. App tự phân tích lỗi font/bảng mã theo từng run, hiển thị rõ vấn đề và độ tin cậy.
+3. Người dùng bấm **một nút duy nhất** để sửa toàn bộ, nhận file mới `ten_Unicode.docx` (không ghi đè bản gốc), rồi mở file hoặc thư mục ngay.
+
+Giá trị cốt lõi: **đúng** (không làm hỏng văn bản sạch, giữ công thức/ký hiệu), **an toàn** (không ghi đè, lưu atomic, kiểm chứng sau khi sửa), **nhanh & dễ dùng** (một màn hình, một CTA).
+
+## 2. Phạm vi
+
+### Trong phạm vi MVP (bản phát hành đầu tiên)
+
+- Nền tảng: **Windows 10 22H2 / 11 x64**, chạy offline.
+- Định dạng: **`.docx`** (WordprocessingML). Từ chối rõ ràng, không sửa: `.doc`, `.docm`, file mã hóa/mật khẩu, tài liệu có chữ ký số, PDF, Excel, PowerPoint.
+- Đích chuẩn hóa mặc định: **Unicode NFC + Times New Roman**; kiến trúc cho phép preset/font khác về sau.
+- Bảng mã xử lý:
+  - Legacy có gợi ý font: **TCVN3/ABC** (`.VnTime`, `.VnArial`, `.VnTimeH`, …), **VNI** (`VNI-Times`, …), **VISCII** (`VISCII 1.1`, `VISCII Times`, …).
+  - Không phụ thuộc font: **VIQR** (ASCII), **Unicode NFD / sai thứ tự dấu tổ hợp**, **mojibake UTF-8 ↔ CP1252/CP1258**.
+- Chuẩn hóa font ở mọi nơi: run, paragraph mark `rPr`, styles (kể cả style ẩn/không dùng), numbering, table styles, `docDefaults`, theme major/minor, header/footer (kể cả first-page/even-page), footnote, endnote, comment, textbox (VML + DrawingML), hyperlink, tracked changes `w:ins`/`w:del`, DrawingML/chart text.
+- Ngoại lệ mặc định: **Cambria Math** (OMML), font ký hiệu (`Wingdings`, `Wingdings 2/3`, `Webdings`, `Symbol`, `Marlett`, `MT Extra`) trong `w:sym`, run ký hiệu, bullet numbering. Báo cáo ngoại lệ; có opt-in ghi đè.
+- Batch drag & drop, phát hiện trùng tên, chọn codec thủ công cho run/đoạn có độ tin cậy thấp.
+- Lưu file mới `ten_Unicode.docx` (trùng tên → `ten_Unicode (2).docx`), ghi atomic, không bao giờ sửa file gốc.
+- UI tiếng Việt theo `docs/UI_UX.md`, logo Office-style màu Word Blue.
+- Đóng gói: Velopack hoặc MSIX có ký số; auto-update (có thể bật sau bản đầu nếu chưa kịp ký).
+
+### Ngoài phạm vi MVP (một số thuộc M4)
+
+- `.doc` (nhị phân), `.docm`, `.dotx`, thư mục đệ quy, CLI: **M4** — trong đó **`.doc` là ưu tiên bắt buộc ngay sau bản phát hành đầu tiên**.
+- macOS/Linux: sau M4.
+- OCR, sửa chính tả, dịch, so sánh văn bản, chỉnh sửa nội dung.
+- Xử lý ảnh scan/PDF, email `.msg`, Excel/PowerPoint.
+- Đồng bộ cloud, cộng tác nhiều người.
+
+## 3. Lộ trình
+
+Tổng ước tính MVP: **~2,5–3,5 tuần** (1 lập trình viên, full-time). Dev có thể chạy song song tooling/fixture với engine.
+
+### M0 — Khóa quy tắc & fixtures (1–2 ngày) — gần xong
+
+Mục tiêu: có "hợp đồng" rõ ràng cho engine trước khi viết code .NET; có dữ liệu test tổng hợp cho mọi loại lỗi.
+
+| # | Hạng mục | Trạng thái |
+|---|---|---|
+| M0.1 | Chốt quy tắc chuẩn hóa, ngoại lệ, quy ước đặt tên/lưu file, UI | Xong (DECISIONS) |
+| M0.2 | Bảng ánh xạ 134 ký tự TCVN3/VNI/VISCII/VIQR + codec tham chiếu Python + self-test | Xong |
+| M0.3 | Bộ sinh fixture `.docx` (source + golden) và `fixtures/manifest.json` 13 fixture | Xong |
+| M0.4 | Validator tĩnh (`validate_fixtures.py`) + smoke test Word COM (`verify-with-word.ps1`) | Xong — 13/13 PASS, 26/26 Word mở sạch |
+| M0.5 | Tài liệu: README, AGENTS, PLAN, PROGRESS, DECISIONS, ARCHITECTURE, CODECS, FIXTURES, UI_UX, .gitignore | Xong |
+| M0.6 | Bổ sung fixture còn thiếu: chart/DrawingML text, SmartArt, glossary, theme phụ/even-page header, `.docx` thực tế từ Word | **Còn lại** (có thể làm song song M1) |
+| M0.7 | Cài .NET 10 SDK | Xong (10.0.405) |
+
+**Tiêu chí nghiệm thu M0:** 100% fixture source/expected mở sạch trong Word; validator xanh; mỗi loại lỗi trong phạm vi MVP có ít nhất một fixture và một kỳ vọng rõ ràng; tài liệu đủ để agent/người mới tiếp quản.
+
+### M1 — Core engine (4–6 ngày) — gần xong
+
+Mục tiêu: thư viện `WordKey.Engine` (net10.0) xử lý toàn bộ pipeline trên `.docx`, không UI.
+Hiện trạng 2026-12-26: engine + test đã có (96/96 PASS, golden 13/13, Word COM output 12/12);
+còn CP1258, CI, script Word cho output, fixture bổ sung.
+
+| # | Hạng mục | Chi tiết |
+|---|---|---|
+| M1.1 | Dựng solution + projects + CI cơ bản | `WordKey.Engine`, `WordKey.App`, `WordKey.Engine.Tests`; xUnit; `dotnet test` xanh |
+| M1.2 | Codec & bảng mã | Port `vn_legacy_tables.json`; decode TCVN3/VNI/VISCII/VIQR → NFC; VnTimeH uppercase; mojibake UTF-8↔CP1252/CP1258; NFD/combining order. Test vector khớp `vietnamese_codecs.py` |
+| M1.3 | Intake & validate | Mở ZIP, kiểm tra OOXML, từ chối `.doc/.docm/encrypted/signed` với thông báo rõ; giới hạn an toàn (zip bomb, part lạ) |
+| M1.4 | Analyzer theo run | Gợi ý font legacy + chấm điểm tiếng Việt + phát hiện mojibake/NFD/VIQR; ngưỡng tin cậy; `RunIssue` + `Confidence`; không decode văn bản sạch/tiếng Anh (fixture 12) |
+| M1.5 | Normalizer font | Mọi vị trí font: run, `pPr/rPr`, styles, `docDefaults`, numbering, table style, theme, header/footer, notes, comments, textbox, hyperlink, DrawingML/chart; giữ ngoại lệ; xóa theme attr |
+| M1.6 | Ghi & xác minh | Ghi đè text đã decode, thay font, giữ nguyên mọi part không đụng tới; mở lại kiểm chứng (Open XML SDK `OpenXmlValidator` + audit nội bộ); lưu atomic `ten_Unicode.docx`; không ghi đè |
+| M1.7 | Kết nối fixtures | Test engine trên 13 cặp source→expected: văn bản, NFC, font, ngoại lệ, part bảo toàn; chạy Word COM như test thủ công/CI Windows |
+| M1.8 | API công khai | `DocumentAnalyzer`, `DocumentFixer`, `FixOptions` (preset, exceptions override, naming); bất biến (immutable) kết quả để UI dùng |
+
+**Tiêu chí nghiệm thu M1:** engine xử lý đúng cả 13 fixture (text + font + ngoại lệ); idempotent (chạy lại trên output không đổi gì); không sửa file gốc; file kết quả mở sạch trong Word; unit test coverage phần codec/analyzer cao.
+
+### M2 — Giao diện desktop Windows (4–6 ngày)
+
+Mục tiêu: app Avalonia 11 hoàn chỉnh theo `docs/UI_UX.md`, dùng engine M1.
+
+| # | Hạng mục | Chi tiết |
+|---|---|---|
+| M2.1 | Khung app + design system | Theme màu Word Blue, typography Segoe UI Variable, control styles, icon/logo SVG+ICO |
+| M2.2 | Màn hình chính | Vùng kéo thả, danh sách file, badge trạng thái, CTA duy nhất "Sửa N tệp", trạng thái rỗng/đang xử lý/lỗi/thành công |
+| M2.3 | Phân tích tự động + chi tiết | Analyze sau khi thả (debounce/cancel), right detail pane: vấn đề, run/đoạn, codec, độ tin cậy, ngoại lệ |
+| M2.4 | Sửa & kết quả | Tiến trình theo file, kết quả từng file (đã sửa/lỗi/bỏ qua), nút "Mở file" / "Mở thư mục", xử lý trùng tên |
+| M2.5 | Tương tác nâng cao | Chọn codec thủ công cho run độ tin cậy thấp; opt-in ghi đè ngoại lệ (ẩn trong menu/tùy chọn, mặc định tắt); kéo thả file/thư mục; phím tắt; ghi nhớ cửa sổ |
+| M2.6 | Trạng thái lỗi & biên | File bị khóa/đang mở, dung lượng lớn, nhiều file, đường dẫn dài/tiếng Việt, hủy giữa chừng, thông báo ngắn gọn |
+| M2.7 | Đa ngôn ngữ (chuẩn bị) | Chuỗi UI tập trung (resx/JSON), mặc định tiếng Việt; không phức tạp hóa MVP |
+
+**Tiêu chí nghiệm thu M2:** quy trình "thả → xem → một click → mở file" mượt, không nhấp nháy/không chặn UI; không có dialog thừa; UI đúng thương hiệu; test thủ công với 13 fixture và vài file Word thật do người dùng cung cấp sau này.
+
+### M3 — Gia cố & phát hành (3–5 ngày)
+
+| # | Hạng mục | Chi tiết |
+|---|---|---|
+| M3.1 | Hiệu năng & bộ nhớ | Văn bản lớn (hàng trăm trang, nhiều ảnh), batch hàng chục file, streaming/chunk hợp lý; đo và ghi lại |
+| M3.2 | Bảo mật & an toàn file | Không thực thi macro, không ghi đè, kiểm tra đường dẫn, xử lý zip bomb, không gửi dữ liệu ra mạng (offline) |
+| M3.3 | Fuzz/hồi quy | File hỏng một phần, thiếu part, XML lạ, Unicode lạ; không crash, báo lỗi rõ |
+| M3.4 | Đóng gói & ký số | Velopack hoặc MSIX, icon, metadata, cài/gỡ/cập nhật; ký bằng chứng chỉ trước phát hành |
+| M3.5 | Thử nghiệm Word thật | Mở file kết quả trên Word 2016/2019/365, kiểm tra in ấn, field, comment, track changes, công thức |
+| M3.6 | Tài liệu người dùng | Trợ giúp ngắn trong app (phím tắt, xử lý lỗi thường gặp), changelog, trang giới thiệu |
+| M3.7 | Phát hành v1.0 | Tag/release, ghi chú phát hành, thu thập phản hồi |
+
+**Tiêu chí nghiệm thu M3:** bản cài chạy trên máy sạch Windows 10 22H2/11; không lỗi blocker/major; thời gian xử lý file điển hình ở mức chấp nhận được; đã ký số.
+
+### Phát hành đầu tiên (v1.0) — xong M0–M3
+
+### M4 — Ngay sau phát hành đầu tiên (bắt buộc, theo thứ tự)
+
+> **`.doc` (Word 97–2003 nhị phân) PHẢI được triển khai ngay sau bản phát hành đầu tiên.** Đây là ưu tiên số 1 của M4, không chờ gom chung với các hạng mục khác. Lý do: người dùng Việt Nam còn nhiều tài liệu `.doc` cũ dùng font TCVN3/VNI.
+
+| Ưu tiên | Hạng mục | Ghi chú kỹ thuật dự kiến |
+|---|---|---|
+| 1 | **`.doc`** | Đọc/ghi nhị phân OLE/CFB, ưu tiên thư viện thuần .NET chạy offline (ví dụ NPOI — **cần đánh giá giấy phép, độ chính xác round-trip và khả năng giữ định dạng**; hoặc dùng Word COM/LibreOffice khi máy có sẵn). Giữ định dạng, bảng, ảnh, field ở mức tốt nhất có thể; nếu không đảm bảo round-trip an toàn → chuyển sang `.docx` đã sửa kèm thông báo, hoặc chỉ sửa khi an toàn |
+| 2 | `.docm` | Như `.docx` nhưng giữ `vbaProject.bin`; cảnh báo bảo mật, không chạy macro |
+| 3 | Thư mục đệ quy + CLI | `wordkey fix <path> --recursive --preset unicode-tnr` cho tự động hóa/tích hợp |
+| 4 | Preset/font khác | Ví dụ "Unicode · Arial", "Unicode · giữ font hiện tại", preset do người dùng định nghĩa |
+| 5 | macOS / Linux | Avalonia đa nền tảng; kiểm tra font/metrics; bỏ COM, dùng LibreOffice headless hoặc kiểm chứng nội bộ |
+| 6 | Fixture bổ sung | Ảnh chụp/trích xuất từ tài liệu thật (khi có, có sự đồng ý), chart, SmartArt, glossary |
+
+## 4. Rủi ro & giảm thiểu
+
+| Rủi ro | Mức | Giảm thiểu |
+|---|---|---|
+| Nhận diện sai giữa TCVN3/VNI/VIQR/tiếng Anh | Cao | Gợi ý font + chấm điểm + ngưỡng tin cậy + chọn codec thủ công; fixture 12 chống false-positive |
+| Bỏ sót nơi khai báo font | Cao | Chuẩn hóa theo danh sách part/context trong ARCHITECTURE; audit font như validator; golden test |
+| Làm hỏng cấu trúc OOXML (field, track changes, comment, công thức) | Cao | Chỉ sửa text node/font attr; giữ nguyên part khác; Open XML SDK validate; Word COM smoke test |
+| Môi trường dev chưa có .NET SDK | Trung bình | Cài đặt trước M1; tooling fixture vẫn chạy bằng Python |
+| Chưa có file thật của người dùng | Trung bình | Fixture tổng hợp bao phủ rộng; thu thập file thật (có đồng ý) ở M3/M4 |
+| Giấy phép bảng mã (nguồn GPL-2.0+) | Trung bình | Rà soát pháp lý/ghi công; bảng là dữ liệu ánh xạ, có thể thay bằng nguồn độc lập nếu cần |
+| Ký số installer tốn phí/chậm | Trung bình | Chuẩn bị chứng chỉ từ đầu M3; có thể phát hành nội bộ trước |
+| Xử lý `.doc` không đủ tốt | Cao (M4) | Đánh giá thư viện sớm; phương án fallback chuyển đổi có kiểm soát; không hứa hẹn quá mức |
+
+## 5. Định nghĩa hoàn thành (Definition of Done) cho mỗi hạng mục
+
+- Có test tự động (unit/golden) hoặc bằng chứng kiểm chứng ghi trong `docs/PROGRESS.md`.
+- Không làm hỏng 13 fixture hiện có; cập nhật validator/manifest nếu thêm fixture.
+- Cập nhật tài liệu liên quan (ARCHITECTURE/CODECS/FIXTURES/UI_UX/DECISIONS) khi thay đổi hành vi.
+- Không có TODO mơ hồ; không thêm dialog/copy thừa trong UI.

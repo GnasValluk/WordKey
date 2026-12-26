@@ -1,0 +1,449 @@
+{
+  "schema": 1,
+  "generated_by": "tools/fixtures/generate_fixtures.py",
+  "target": {
+    "encoding": "Unicode NFC",
+    "font": "Times New Roman"
+  },
+  "default_exceptions": [
+    "Math runs inside m:oMath/m:oMathPara keep Cambria Math",
+    "Symbol runs and w:sym keep Wingdings/Symbol/Webdings",
+    "Symbol/Wingdings fonts in numbering.xml bullet levels are preserved"
+  ],
+  "fixtures": [
+    {
+      "id": "01_tcvn3_vntime",
+      "title": "TCVN3/ABC: .VnTime, .VnArial và heading .VnTimeH",
+      "issues": [
+        "legacy-encoding:tcvn3",
+        "heading-font-case:vntimeh",
+        "legacy-fonts",
+        "docDefaults-legacy"
+      ],
+      "codecs": [
+        "tcvn3",
+        "vntimeh"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+        "Độc lập – Tự do – Hạnh phúc",
+        "Trường Đại học Bách khoa Hà Nội",
+        "BÁO CÁO TỔNG KẾT CÔNG TÁC CHUYỂN ĐỔI SỐ NĂM 2026",
+        "Tài liệu lưu hành nội bộ."
+      ],
+      "expect_not_contains": [
+        "CéNG",
+        "§éc lËp",
+        "ViÖt",
+        "tr-êng"
+      ],
+      "notes": "Heading dùng .VnTimeH: phải khôi phục chữ hoa sau khi giải mã TCVN3. Một phần run là ASCII thuần (email) trong font legacy, không được làm hỏng.",
+      "file": "source/01_tcvn3_vntime.docx",
+      "expected": "expected/01_tcvn3_vntime.docx",
+      "source_sha256": "852c963efa379f1912afefbf6cb61d046eabe10949c00d8d22bf80b11d1f5c31",
+      "expected_sha256": "8f360b26d49128cfd4fcd3735b783de0e79737cf2335d2403b608c7f367f11c9"
+    },
+    {
+      "id": "02_vni_times",
+      "title": "VNI-Times: văn bản VNI trộn run Unicode và ASCII",
+      "issues": [
+        "legacy-encoding:vni",
+        "legacy-fonts",
+        "mixed-runs",
+        "docDefaults-legacy"
+      ],
+      "codecs": [
+        "vni"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "Tiếng Việt – Cộng hòa xã hội chủ nghĩa Việt Nam",
+        "Độc lập – Tự do – Hạnh phúc",
+        "Thư viện số, thiết bị và đội ngũ cán bộ",
+        "Chuyển đổi số toàn diện — Số liệu cập nhật tháng 12/2026.",
+        "Q4/2026"
+      ],
+      "expect_not_contains": [
+        "Tieáng",
+        "Coäng",
+        "Ñoäc",
+        "Thö vieän",
+        "Chuyeån"
+      ],
+      "notes": "Kiểm tra VNI surface: ñ=đ, ö=ư, ø=à, õ=ã. Run ASCII 'Q4/2026' trong VNI-Times phải giữ nguyên.",
+      "file": "source/02_vni_times.docx",
+      "expected": "expected/02_vni_times.docx",
+      "source_sha256": "21442865dd8656580815dc06cac1f73ddb75284645be686995bfc12bf1600950",
+      "expected_sha256": "e54c04e3b720b0a56467739e07b3f4217e9c85fcb0153cab8cfeb96f78fe46bb"
+    },
+    {
+      "id": "03_viqr_plain",
+      "title": "VIQR: chữ ASCII có dấu mã hóa, không có font legacy",
+      "issues": [
+        "legacy-encoding:viqr",
+        "ascii-markers",
+        "mixed-runs",
+        "no-legacy-font-hint"
+      ],
+      "codecs": [
+        "viqr"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Tiếng Việt",
+        "Cộng hòa xã hội chủ nghĩa Việt Nam",
+        "Chào mừng bạn đến với tài liệu WordKey.",
+        "Số điện thoại: 024 3826 1234",
+        "Đoạn văn này đã đúng Unicode và không cần chuyển mã."
+      ],
+      "expect_not_contains": [
+        "Tie^'ng",
+        "Co^.ng",
+        "Cha`o",
+        "So^' ddie^.n"
+      ],
+      "notes": "VIQR không có font legacy để làm gợi ý. Cần nhận diện theo cụm dấu ^ ( + ` ' . ~ ? và ngữ cảnh, tránh đổi nhầm dấu câu/email/số điện thoại.",
+      "file": "source/03_viqr_plain.docx",
+      "expected": "expected/03_viqr_plain.docx",
+      "source_sha256": "bb307f68186001a67fbde66a825893ca792668ce7a2ad7f9d32d052c364c0c23",
+      "expected_sha256": "5f1688b35c48e91ee17cf0cb0a173875181cf09e603952c4fb985c5550775145"
+    },
+    {
+      "id": "04_viscii_legacy",
+      "title": "VISCII: font legacy 'VISCII 1.1' / 'VISCII Times'",
+      "issues": [
+        "legacy-encoding:viscii",
+        "legacy-fonts",
+        "mixed-runs"
+      ],
+      "codecs": [
+        "viscii"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Tiếng Việt — Cộng hòa xã hội chủ nghĩa Việt Nam",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "Kiểm tra, rà soát và chuẩn hóa toàn bộ văn bản.",
+        "Tài liệu lưu hành nội bộ."
+      ],
+      "expect_not_contains": [
+        "Tiªng",
+        "Cµng",
+        "chuyÓn"
+      ],
+      "notes": "VISCII có ký tự rơi vào vùng điều khiển C1 với một số từ (ví dụ 'Ủ' = 0x9C); fixture chỉ dùng câu có byte >= 0xA0 để XML hợp lệ. Engine vẫn phải hỗ trợ đủ bảng VISCII.",
+      "file": "source/04_viscii_legacy.docx",
+      "expected": "expected/04_viscii_legacy.docx",
+      "source_sha256": "f7666b790994cdf635cd9498c2fdd204163e980b4678ace48e62f0bf014b5459",
+      "expected_sha256": "de10e1e9ed9cac84354ec44ea4efa2a06d6e8fbc218b1f269409cfc8dd1cd937"
+    },
+    {
+      "id": "05_unicode_nfd",
+      "title": "Unicode tổ hợp (NFD) và thứ tự dấu sai, nhiều font",
+      "issues": [
+        "unicode-nfd",
+        "combining-order",
+        "mixed-fonts"
+      ],
+      "codecs": [
+        "nfd"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Tiếng Việt — Cộng hòa xã hội chủ nghĩa Việt Nam",
+        "Độc lập – Tự do – Hạnh phúc",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "Tài liệu hướng dẫn sử dụng phần mềm WordKey",
+        "Chương trình giáo dục phổ thông mới"
+      ],
+      "expect_nfc": true,
+      "expect_not_contains": [],
+      "notes": "Nguồn cố ý ở NFD; riêng 'Độc lập – Tự do – Hạnh phúc' và 'Chương trình…' bị đảo thứ tự dấu tổ hợp. Kết quả phải là NFC, không được còn chuỗi phân rã.",
+      "file": "source/05_unicode_nfd.docx",
+      "expected": "expected/05_unicode_nfd.docx",
+      "source_sha256": "a11c4a7ed2bad8603fcbe5d7ce3691e2a92d15bbc5dce2d7ceeac2f24365552c",
+      "expected_sha256": "aec4ba92ca40f243c6e4a11a8896fcccf97e399cca607b5d05ec8dca2ff83645"
+    },
+    {
+      "id": "06_mojibake_utf8_cp1252",
+      "title": "Mojibake UTF-8 bị đọc nhầm thành Windows-1252",
+      "issues": [
+        "mojibake:utf8-cp1252",
+        "mixed-fonts",
+        "no-legacy-font-hint"
+      ],
+      "codecs": [
+        "mojibake"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Báo cáo chuyển đổi số",
+        "Tiếng Việt — Cộng hòa xã hội chủ nghĩa Việt Nam",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "Hà Nội, ngày 26 tháng 12 năm 2026",
+        "Kiểm tra, rà soát và chuẩn hóa toàn bộ văn bản.",
+        "Chương trình giáo dục phổ thông mới"
+      ],
+      "expect_not_contains": [
+        "Tiáº¿ng",
+        "BÃ¡o",
+        "HÃ  Ná»™i",
+        "â€”"
+      ],
+      "notes": "Mojibake tạo bởi UTF-8.encode → CP1252.decode; câu được chọn để mọi byte UTF-8 đều ánh xạ được trong CP1252. Không có font legacy; phải nhận diện bằng mẫu ký tự mojibake và thử giải mã ngược.",
+      "file": "source/06_mojibake_utf8_cp1252.docx",
+      "expected": "expected/06_mojibake_utf8_cp1252.docx",
+      "source_sha256": "3d9c1c905d348f57496ae93a223665c750bc95d3f2e14028f87feb9e6542c91c",
+      "expected_sha256": "10c5d01ba3183233527899f4d5d377f654fabcb63666124f468151ef36524381"
+    },
+    {
+      "id": "07_mixed_codecs",
+      "title": "Trộn TCVN3, VNI, VIQR, VISCII, mojibake, NFD trong một tài liệu",
+      "issues": [
+        "multi-codec",
+        "per-run-detection",
+        "mixed-fonts",
+        "same-paragraph-multi-codec",
+        "mojibake",
+        "unicode-nfd"
+      ],
+      "codecs": [
+        "tcvn3",
+        "vni",
+        "viqr",
+        "viscii",
+        "mojibake",
+        "nfd"
+      ],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Báo cáo tổng hợp nhiều bảng mã",
+        "Cộng hòa xã hội chủ nghĩa Việt Nam — Tiếng Việt – Chào mừng bạn đến với tài liệu WordKey.",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026 | Hà Nội, ngày 26 tháng 12 năm 2026 | Tài liệu lưu hành nội bộ.",
+        "Số điện thoại: 024 3826 1234",
+        "Chương trình giáo dục phổ thông mới",
+        "Tiếng Việt"
+      ],
+      "expect_nfc": true,
+      "expect_not_contains": [
+        "Céng",
+        "Tieáng",
+        "Tie^'ng",
+        "Tiªng",
+        "HÃ  Ná»™i",
+        "Coäng"
+      ],
+      "notes": "Mỗi run được mã hóa bằng một codec khác nhau; có đoạn trộn 5 codec trong cùng paragraph. Đây là fixture tích hợp quan trọng nhất cho bộ nhận diện theo run.",
+      "file": "source/07_mixed_codecs.docx",
+      "expected": "expected/07_mixed_codecs.docx",
+      "source_sha256": "040d0ba863b73e903c285e90df88d3740c5383b3fb44fd31b89c14bd06a0bdd5",
+      "expected_sha256": "111d33695dda679da4510580ae2d5728a8319b183e273007a4485c8181ba15ea"
+    },
+    {
+      "id": "08_theme_styles",
+      "title": "Font chỉ đến từ theme/styles, không có rFonts trực tiếp trên phần lớn run",
+      "issues": [
+        "theme-fonts",
+        "style-fonts",
+        "table-style-theme",
+        "direct-theme-refs"
+      ],
+      "codecs": [],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Báo cáo chuyển đổi số 2026",
+        "I. TỔNG QUAN",
+        "1. Mục tiêu chương trình",
+        "Nội dung đoạn văn thường sử dụng font theme minor.",
+        "Đoạn dùng font theme trực tiếp từ majorFont.",
+        "Đoạn dùng font theme trực tiếp từ minorFont.",
+        "Đoạn dùng font cụ thể Courier New.",
+        "Chỉ tiêu",
+        "Kế hoạch",
+        "Thực hiện",
+        "Tỷ lệ hoàn thành",
+        "Chuyển đổi số",
+        "95%"
+      ],
+      "expect_not_contains": [],
+      "notes": "Nguồn đặt theme majorFont=Georgia, minorFont=Verdana; phần lớn run không có rFonts trực tiếp. Kết quả phải chuẩn hóa docDefaults, style hierarchy, table style và theme major/minor về Times New Roman.",
+      "file": "source/08_theme_styles.docx",
+      "expected": "expected/08_theme_styles.docx",
+      "source_sha256": "6f549077153ffa892ca19c3ffb796275d220280d017120171a51945fef39f316",
+      "expected_sha256": "63d945e4b708640eccaa85cb9a8757e25c43b1a96adc6aadee75f340dbdf7c69"
+    },
+    {
+      "id": "09_story_parts",
+      "title": "Font rải khắp header/footer, footnote, endnote, comment, textbox, hyperlink, paragraph mark",
+      "issues": [
+        "header-footer-fonts",
+        "first-page-header",
+        "footnote-fonts",
+        "endnote-fonts",
+        "comment-fonts",
+        "textbox-fonts",
+        "hyperlink-fonts",
+        "paragraph-mark-font",
+        "embedded-image"
+      ],
+      "codecs": [],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "PHÒNG HÀNH CHÍNH — TÀI LIỆU NỘI BỘ",
+        "Trang ",
+        "WordKey — Mẫu kiểm thử",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026",
+        "Tài liệu hướng dẫn sử dụng phần mềm WordKey.",
+        "Ghi chú: Số liệu được cập nhật đến hết ngày 31/12/2026.",
+        "Hà Nội, ngày 26 tháng 12 năm 2026",
+        "Tài liệu tham khảo: Báo cáo chuyển đổi số 2026.",
+        "Kiểm tra lại tên đơn vị trước khi phát hành.",
+        "Cổng thông tin điện tử",
+        "Bản quyền thuộc về đơn vị phát hành.",
+        "Đoạn có định dạng dấu đoạn văn (paragraph mark) riêng."
+      ],
+      "expect_not_contains": [],
+      "notes": "Kiểm tra các story part ít gặp: header/footer (kể cả first-page), footnote, endnote, comment, VML textbox, hyperlink, paragraph mark rPr và ảnh nhúng (media phải giữ nguyên byte-for-byte).",
+      "file": "source/09_story_parts.docx",
+      "expected": "expected/09_story_parts.docx",
+      "source_sha256": "055db4988fe504be4e1c4ae55a7c4dc98d7dba559eeb74e9b8efc1d700a3e21a",
+      "expected_sha256": "7a05d40deccb132421acbda18e0d565331a4f3c38b4cd80544243b445bde711a"
+    },
+    {
+      "id": "10_equations_symbols",
+      "title": "Công thức OMML (Cambria Math) và ký hiệu (Wingdings, Symbol) — ngoại lệ mặc định",
+      "issues": [
+        "equation-omml",
+        "symbol-font-runs",
+        "numbering-bullet-fonts",
+        "mixed-fonts"
+      ],
+      "codecs": [],
+      "exceptions": [
+        "equation:Cambria Math",
+        "symbol-run:Wingdings",
+        "symbol-run:Symbol",
+        "numbering-bullet:Symbol",
+        "numbering-bullet:Wingdings"
+      ],
+      "auto_fix": true,
+      "expect_contains": [
+        "Công thức và ký hiệu đặc biệt",
+        "Phương trình bậc hai có dạng:",
+        "Ký hiệu hoàn thành:",
+        "Biểu tượng dạng văn bản:",
+        "Mục thứ nhất: kiểm tra dữ liệu.",
+        "Mục thứ hai: chuẩn hóa bảng mã.",
+        "Đã xác nhận hồ sơ.",
+        "Đã đối chiếu số liệu.",
+        "Các biểu thức toán học và ký hiệu biểu tượng nằm trong danh sách ngoại lệ mặc định."
+      ],
+      "expect_not_contains": [],
+      "notes": "Mặc định GIỮ NGUYÊN Cambria Math trong m:oMath, Wingdings/Symbol trong w:sym và run ký hiệu, và font bullet Symbol/Wingdings trong numbering.xml. Chỉ chuẩn hóa văn bản thường và cấu hình chung.",
+      "file": "source/10_equations_symbols.docx",
+      "expected": "expected/10_equations_symbols.docx",
+      "source_sha256": "63138743840131c1195010d84ecd4ba4e303f34004c999df8d0217adcd92b7ff",
+      "expected_sha256": "04da787dd862e11c0b3057cf92ebce034f609648c758a2da3c553bc6d5772fc3"
+    },
+    {
+      "id": "11_tables_tracked_fields",
+      "title": "Bảng, tracked changes, field, content control, numbered list, ảnh nhúng",
+      "issues": [
+        "table-style-fonts",
+        "merged-cells",
+        "tracked-changes",
+        "field-result-fonts",
+        "complex-field",
+        "content-control",
+        "numbered-list",
+        "embedded-image"
+      ],
+      "codecs": [],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Bảng biểu, trường dữ liệu và theo dõi chỉnh sửa",
+        "Bảng tổng hợp chỉ tiêu",
+        "Chỉ tiêu",
+        "Kế hoạch",
+        "Thực hiện",
+        "Ghi chú",
+        "Chuyển đổi số",
+        "Tỷ lệ hoàn thành",
+        "WordKey",
+        "26/12/2026",
+        "Đoạn văn gốc được giữ nguyên.",
+        "Nội dung bổ sung cần chuẩn hóa font.",
+        "Nội dung đã xóa nhưng vẫn lưu trong file.",
+        "Hết đoạn.",
+        "Nội dung trong content control cần được chuẩn hóa font.",
+        "Mục đánh số thứ nhất.",
+        "Mục đánh số thứ hai."
+      ],
+      "expect_not_contains": [],
+      "notes": "Kiểm tra w:tblStylePr/table style, tracked insertion/deletion (w:ins/w:del), fldSimple + complex field (w:instrText phải giữ nguyên), sdt, List Number, paragraph mark và ảnh nhúng.",
+      "file": "source/11_tables_tracked_fields.docx",
+      "expected": "expected/11_tables_tracked_fields.docx",
+      "source_sha256": "effd26511abcc36bc24f0b0172668e6e74d5f1dd0a1e8378df53441b0ca3f33a",
+      "expected_sha256": "d74cd21d13d6977053999974753155775cc219ac759bf97479c066340cff9937"
+    },
+    {
+      "id": "12_english_in_legacy_fonts",
+      "title": "Tiếng Anh/ASCII trong font legacy — không được giải mã sai",
+      "issues": [
+        "legacy-fonts",
+        "ascii-only",
+        "false-positive-guard"
+      ],
+      "codecs": [],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Invoice 2026-12-26",
+        "Customer: Example Corp.",
+        "Email: billing@example.com — Phone: +84 24 3826 1234",
+        "Total: 1,250,000 VND",
+        "Notes: A1, B2, C3, a4, a5 are plan codes, not Vietnamese marks."
+      ],
+      "expect_not_contains": [],
+      "notes": "Văn bản ASCII thuần (kể cả A1/B2/a4/a5) đặt trong .VnTime, VNI-Times, VIQR font. Chỉ được đổi font về Times New Roman, tuyệt đối không 'giải mã' thành tiếng Việt.",
+      "file": "source/12_english_in_legacy_fonts.docx",
+      "expected": "expected/12_english_in_legacy_fonts.docx",
+      "source_sha256": "92ac7813fe3596b615fc3bd4cc9a833be9d575212253aef2a32ef72686188218",
+      "expected_sha256": "4237631f23e0824e94e8d49bf525ab003c84cc87c721af6cdde75a065d70d602"
+    },
+    {
+      "id": "13_already_clean",
+      "title": "Đã đúng Unicode NFC + Times New Roman — kiểm tra no-op",
+      "issues": [
+        "clean-noop"
+      ],
+      "codecs": [],
+      "exceptions": [],
+      "auto_fix": true,
+      "expect_contains": [
+        "Tài liệu đã đúng chuẩn Unicode và Times New Roman.",
+        "Không có bảng mã legacy, không có font lạ.",
+        "Báo cáo tổng kết công tác chuyển đổi số năm 2026"
+      ],
+      "expect_not_contains": [],
+      "notes": "Fixture no-op: output phải giữ nguyên nội dung, font Times New Roman; cấu trúc và media không đổi.",
+      "file": "source/13_already_clean.docx",
+      "expected": "expected/13_already_clean.docx",
+      "source_sha256": "969803d43560638d3604dac50ad097ecbc1768829cff1ab30b659a9217731ae9",
+      "expected_sha256": "969803d43560638d3604dac50ad097ecbc1768829cff1ab30b659a9217731ae9"
+    }
+  ]
+}

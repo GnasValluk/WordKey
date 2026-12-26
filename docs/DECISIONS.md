@@ -1,0 +1,148 @@
+# Sổ quyết định (Decision Log)
+
+Mỗi quyết định đã chốt có mã `D-xxx`. Khi thay đổi quyết định cũ: **không xóa** — thêm mục mới
+ghi rõ "thay thế D-xxx". Ngày chốt ban đầu: 2026-12-26.
+
+---
+
+## D-001 — Nền tảng kỹ thuật: .NET 10 LTS + C# + Avalonia 11 (MVVM)
+
+- **Trạng thái:** Đã chốt (người dùng xác nhận).
+- **Bối cảnh:** Cần ứng dụng desktop chuyên nghiệp, chạy Windows trước, kiến trúc đa nền tảng, xử lý ZIP/XML và UI mượt.
+- **Quyết định:** Dùng .NET 10 LTS, C#, Avalonia 11 theo mô hình MVVM. UI Windows-first nhưng không dùng công nghệ khóa cứng vào Windows (không WPF/WinUI) để có thể mang sang macOS/Linux ở M4.
+- **Hệ quả:** Cần cài .NET 10 SDK trên máy phát triển (hiện chỉ có runtime 10.0.16). Cấu trúc solution tách `WordKey.Engine` (không phụ thuộc UI) và `WordKey.App`.
+
+## D-002 — Phạm vi MVP: chỉ Word, chỉ `.docx`; `.doc` bắt buộc ngay sau phát hành đầu tiên
+
+- **Trạng thái:** Đã chốt (người dùng xác nhận).
+- **Bối cảnh:** Người dùng muốn sản phẩm dùng được sớm nhưng vẫn cần tài liệu `.doc` cũ (Word 97–2003) phổ biến ở Việt Nam.
+- **Quyết định:**
+  - MVP (v1.0, M1–M3): chỉ xử lý `.docx`.
+  - Ngoài phạm vi MVP: `.doc`, `.docm`, `.dotx`, file mã hóa/mật khẩu, tài liệu có chữ ký số, PDF, Excel, PowerPoint.
+  - **M4 — ngay sau bản phát hành đầu tiên:** `.doc` là hạng mục ưu tiên số 1, bắt buộc, không gộp chờ cùng các tính năng khác. Sau đó mới đến `.docm`, thư mục đệ quy + CLI, preset/font khác, macOS/Linux.
+- **Hệ quả:** Ghi rõ trong `README.md`, `AGENTS.md`, `docs/PLAN.md`, `docs/PROGRESS.md`. Engine phải được thiết kế tách lớp đọc/ghi định dạng để thêm backend `.doc` ở M4.
+
+## D-003 — Đích chuẩn hóa mặc định: Unicode NFC + Times New Roman
+
+- **Trạng thái:** Đã chốt (người dùng xác nhận), có thể mở rộng.
+- **Bối cảnh:** Cần một đích rõ ràng cho MVP nhưng không khóa cứng tương lai.
+- **Quyết định:** Preset mặc định `Unicode NFC · Times New Roman`. Mọi thành phần text thường được đưa về NFC và font Times New Roman ở tất cả các slot (ascii/hAnsi/eastAsia/cs), xóa thuộc tính theme. Preset/font khác (Arial, giữ font hiện tại, tùy chỉnh) để M4; engine dùng `NormalizationPreset` thay vì hard-code.
+- **Hệ quả:** UI hiển thị preset hiện tại nhưng MVP không cần màn hình chọn preset.
+
+## D-004 — Ngoại lệ mặc định: giữ công thức và font ký hiệu, có báo cáo và opt-in ghi đè
+
+- **Trạng thái:** Đã chốt (người dùng xác nhận).
+- **Quyết định:** Mặc định **không đổi**:
+  - Run công thức OMML (`m:oMath`, `m:oMathPara`, `m:r`) — giữ `Cambria Math`.
+  - Font ký hiệu: `Wingdings`, `Wingdings 2`, `Wingdings 3`, `Webdings`, `Symbol`, `Marlett`, `MT Extra` trong `w:sym`, run ký hiệu (kể cả ký tự PUA) và bullet numbering.
+  - Danh sách ngoại lệ được **báo cáo** cho người dùng (số lượng/vị trí/font); có tùy chọn opt-in ghi đè về font đích (mặc định tắt).
+- **Hệ quả:** Fixture 10 kiểm tra cả hai phía: text thường → TNR, math/symbol giữ nguyên. Validator phân biệt ngữ cảnh `math`/`symbol`/`numbering` với `normal`.
+
+## D-005 — Không ghi đè file gốc; đặt tên `ten_Unicode.docx`; lưu atomic
+
+- **Trạng thái:** Đã chốt.
+- **Quyết định:** Kết quả luôn là file mới cùng thư mục: `ten_Unicode.docx`; nếu trùng tên → `ten_Unicode (2).docx`, `(3)`, … Ghi vào file tạm cùng thư mục → kiểm chứng → đổi tên/thay thế atomic. Không bao giờ sửa file nguồn (kể cả khi người dùng chọn trùng tên).
+- **Hệ quả:** Engine có trách nhiệm cấp phát tên duy nhất an toàn (tránh race) và dọn file tạm khi lỗi.
+
+## D-006 — Engine thao tác trực tiếp ZIP/XML; Open XML SDK để xác thực
+
+- **Trạng thái:** Đã chốt.
+- **Bối cảnh:** Cần giữ nguyên tối đa cấu trúc tài liệu (field, tracked changes, comment, ảnh, theme…) thay vì dựng lại từ đối tượng cấp cao.
+- **Quyết định:** Engine đọc/ghi part XML trực tiếp; chỉ sửa text node, thuộc tính font, theme; giữ nguyên các part khác (copy byte-for-byte khi không đổi). Dùng Open XML SDK (`DocumentFormat.OpenXml`) để mở/validate cấu trúc sau khi sửa (và hỗ trợ phân tích nếu tiện), không dùng nó để dựng lại toàn bộ tài liệu.
+- **Hệ quả:** Phải tự xử lý chi tiết namespace/part; đổi lại an toàn dữ liệu cao. `docx_kit.py` + `validate_fixtures.py` là bản tham chiếu hành vi.
+
+## D-007 — Nhận diện theo từng run, kết hợp gợi ý font + chấm điểm tiếng Việt + độ tin cậy
+
+- **Trạng thái:** Đã chốt.
+- **Quyết định:** Phân tích theo run (và có thể theo cụm run cùng codec trong đoạn). Tín hiệu:
+  - Gợi ý font legacy (`.VnTime`, `.VnArial`, `VNI-Times`, `VISCII…`) → ưu tiên codec tương ứng.
+  - Chấm điểm tiếng Việt sau khi giải mã thử (tần suất âm tiết/dấu hợp lệ) cho mọi codec ứng viên.
+  - Mẫu đặc trưng cho trường hợp không có gợi ý font: mojibake (`Ã`, `áº`, `â€”`…), NFD/thứ tự dấu, VIQR (`^ ( + ` ' . ~ ?`).
+  - Ngưỡng tin cậy: chỉ tự sửa khi chắc chắn; độ tin cậy thấp → UI hiện selector chọn codec ngay cạnh run/đoạn, không đoán bừa.
+- **Hệ quả:** Fixture 03, 06, 07, 12 là bộ kiểm thử cốt lõi. Chữ ASCII/tiếng Anh không bao giờ bị "giải mã".
+
+## D-008 — Chiến lược fixture: tổng hợp, sinh tự động, manifest là nguồn sự thật
+
+- **Trạng thái:** Đã chốt.
+- **Bối cảnh:** Chưa có file mẫu thật; cần bộ kiểm thử đầy đủ và tái lập được cho mọi loại lỗi.
+- **Quyết định:** Viết tooling Python 3.12 (`tools/fixtures/`) sinh 13 cặp source/expected `.docx` + `fixtures/manifest.json`. Golden được sinh song song từ cùng một mô tả rồi chuẩn hóa font bằng `normalize_docx_for_expected()`. Engine C# sau này được đánh giá **theo ngữ nghĩa** (text, NFC, font, ngoại lệ, part bảo toàn, cấu trúc đặc thù) so với golden, không so sánh byte thô — trừ part bảo toàn.
+- **Hệ quả:** Fixture `.docx` được commit/giữ lại; báo cáo `validation-report.json` / `word-open-report.json` là artifact sinh lại được (git-ignore). Không sửa tay file `.docx`.
+
+## D-009 — Kiểm chứng bằng Microsoft Word thật qua COM (Windows); không dùng LibreOffice
+
+- **Trạng thái:** Đã chốt.
+- **Bối cảnh:** Máy phát triển có Microsoft Word 16.0, không có LibreOffice. Word là chuẩn tham chiếu thực tế của người dùng.
+- **Quyết định:** `tools/fixtures/verify-with-word.ps1` mở ẩn, read-only, không convert, kiểm tra thống kê từng file; fail nếu không mở được hoặc tài liệu rỗng. Dùng cho fixture và sau này cho file engine tạo ra trên Windows. Trên macOS/Linux (M4) thay bằng kiểm chứng nội bộ (+ LibreOffice nếu có).
+- **Hệ quả:** Script chỉ chạy trên Windows có Word; không thay thế kiểm tra trực quan rendering.
+
+## D-010 — Thương hiệu & UI: Word Blue, một màn hình, một CTA, logo tài liệu + chữ A có dấu tích
+
+- **Trạng thái:** Đã chốt (người dùng xác nhận).
+- **Quyết định:** Bảng màu Word Blue (`#185ABD` chính, hover `#124A9C`, tint `#EAF2FB`, nền `#F5F6F8`, bề mặt `#FFFFFF`, chữ `#1F2328`, viền `#E1E4E8`, thành công `#107C10`, cảnh báo `#C77700`, nguy hiểm `#C50F1F`), font Segoe UI Variable. Quy trình một màn hình: thả file → tự phân tích → một nút "Sửa N tệp" → mở file/thư mục. Bảng chi tiết bên phải. Logo: tài liệu bo góc + chữ "A" cách điệu, dấu của "A" biến thành dấu tích, màu Word Blue; xuất SVG + ICO. Copy ngắn gọn, không giải thích dài dòng, không dialog thừa.
+- **Hệ quả:** Chi tiết tại `docs/UI_UX.md`.
+
+## D-011 — Quy trình tài liệu & agent notes
+
+- **Trạng thái:** Đã chốt.
+- **Quyết định:** Duy trì `AGENTS.md`, `README.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/CODECS.md`, `docs/FIXTURES.md`, `docs/UI_UX.md`. Mọi agent phải đọc `AGENTS.md` → `PROGRESS.md` → `PLAN.md` trước khi làm và cập nhật `PROGRESS.md` sau khi làm. Quyết định mới ghi vào `DECISIONS.md`.
+- **Hệ quả:** Tài liệu là một phần của sản phẩm, không phải phụ lục.
+
+## D-012 — Nguồn bảng mã & rà soát giấy phép trước phát hành
+
+- **Trạng thái:** Đã chốt hướng xử lý; còn việc rà soát trước phát hành.
+- **Bối cảnh:** Bảng 134 ký tự được trích từ `EcoDynIZW/vietnameseConverter` (GPL-2.0+), gốc `vietunicode.sourceforge.net/charset/`.
+- **Quyết định:** Chỉ trích **dữ liệu ánh xạ** (sự kiện bảng mã) và mã hóa lại thành JSON, không sao chép mã nguồn R. Ghi công nguồn trong `vn_legacy_tables.json`, CODECS, README. Trước khi phát hành thương mại: rà soát giấy phép/điều khoản, nếu cần thay bằng bảng đối chiếu độc lập (ví dụ từ Unicode/VNI/TCVN chính thức hoặc kiểm chứng thủ công).
+- **Hệ quả:** Đây là rủi ro pháp lý trung bình được theo dõi trong `PLAN.md`.
+
+## D-013 — Tooling Python là tham chiếu phát triển, không đóng gói vào sản phẩm
+
+- **Trạng thái:** Đã chốt.
+- **Quyết định:** `tools/fixtures/*.py` và `.ps1` chỉ dùng để sinh/kiểm chứng fixture và làm đặc tả hành vi. Sản phẩm phát hành viết hoàn toàn bằng C# .NET. Test C# phải tái lập các test vector của `vietnamese_codecs.py`.
+- **Hệ quả:** Không phụ thuộc Python runtime trong bản cài; tránh lệch hành vi bằng cách port bảng mã trực tiếp từ JSON.
+
+## D-014 — Xử lý văn bản sạch: không sửa nội dung, chỉ xác nhận; test no-op/idempotent
+
+- **Trạng thái:** Đề xuất mặc định — chốt lại khi làm M1/M2 (hành vi "engine không đổi gì trên đầu vào sạch" thì đã rõ). Engine M1 đã hiện thực đúng hướng này: file sạch → `Changed=false`, `OutputPath=null`, không tạo bản sao; vẫn chờ người dùng xác nhận ở M2.
+- **Quyết định:** Văn bản đã đúng Unicode NFC và font đích → engine không thay đổi nội dung/font (idempotent; fixture 13 kiểm tra điều này). Về sản phẩm: nếu file không có gì để sửa, UI ghi "Đã chuẩn" và **không tạo bản sao `_Unicode` thừa** (trừ khi người dùng yêu cầu); nếu file vừa sạch vừa có file khác trong batch cần sửa thì chỉ xử lý các file cần sửa.
+- **Hệ quả:** `FixResult` cần cờ `Changed`; UI hiển thị trạng thái "Đã chuẩn" thay vì nút sửa cho riêng file đó. Cần xác nhận lại với người dùng ở M2.
+
+## D-015 — Giới hạn an toàn & định dạng bị từ chối
+
+- **Trạng thái:** Đã chốt.
+- **Quyết định:** Từ chối với thông báo ngắn, rõ, không sửa: `.doc`, `.docm`, `.dotx`, file mã hóa/mật khẩu, tài liệu có chữ ký số, PDF/Excel/PPT, file không phải OOXML hợp lệ. Không thực thi macro, không gọi mạng, không upload dữ liệu. Áp dụng giới hạn chống zip bomb/file quá lớn và xử lý lỗi theo từng file trong batch (một file lỗi không chặn các file khác).
+- **Hệ quả:** Fixture cho các trường hợp từ chối sẽ bổ sung ở M0.6/M1 (hiện chưa có file mẫu mã hóa/chữ ký). M1 đã có test dựng file lỗi trực tiếp (không cần fixture `.docx`): `.doc`/`.docm`/`.dotx`, CFB/OLE, ZIP hỏng/rỗng, thiếu `word/document.xml`, `_xmlsignatures/`, macro, content-type template, quá nhiều entry, file bị khóa. Thông báo từ chối ngắn gọn bằng tiếng Việt; `WordKeyException` mang `Code`, `FilePath`, `Message`.
+
+## D-016 — Chuẩn hóa font & đếm ngoại lệ theo đúng cấu trúc OOXML
+
+- **Trạng thái:** Đã chốt (hiện thực M1).
+- **Quyết định:**
+  - **Phạm vi part xử lý:** story parts (`document`, header/footer, footnotes, endnotes, comments, glossary), `styles.xml`, `stylesWithEffects.xml` (như styles, không giữ symbol), `numbering.xml`, `theme/themeN.xml`, chart (`word/charts/chartN.xml`), diagram (`word/diagrams/*.xml`). Part khác copy **byte-for-byte** từ file nguồn.
+  - **Story part:** mọi `w:rFonts` bình thường → xóa 4 theme attr, gán `ascii/hAnsi/eastAsia/cs` = font đích (giữ attr khác); nằm trong `m:oMath`/`m:oMathPara` → ép đủ 4 slot = `Cambria Math` (kể cả khi nguồn thiếu/khác), trừ khi `OverrideExceptions` → font đích; `w:rFonts` có slot font ký hiệu → giữ nguyên khai báo trừ khi `OverrideExceptions`. `w:sym` và glyph PUA không bị đụng. DRAWINGML `a:latin|ea|cs|sym` trong story/chart/diagram → typeface đích.
+  - **Numbering:** chỉ sửa `w:lvl/w:rPr/w:rFonts` (giữ symbol trừ khi override).
+  - **Theme:** `majorFont`/`minorFont` → `a:latin`, `a:ea`, `a:cs` = font đích (thêm nếu thiếu).
+  - **Ngoại lệ báo cáo:** `Kind` cố định `"equation"`, `"symbol-run"`, `"numbering-bullet"` + `FontName`; đếm theo **đơn vị người dùng**: số `m:oMath` có `m:r`, số run ký hiệu (có `w:sym` font ký hiệu hoặc `w:rFonts` font ký hiệu; run không có chữ và không có `w:sym` bị bỏ qua), số **level bullet ký hiệu thực sự được dùng** (đi theo `numPr` của paragraph → chuỗi style `basedOn` → `num`/`abstractNum`, xét `lvlOverride`, `numId=0` tắt đánh số). `OverrideExceptions=true` → danh sách ngoại lệ rỗng.
+  - **`FontAuditor`** (verification) đếm theo **slot khai báo** giống `_font_audit` của validator Python: fixture 10 = `Cambria Math (48)` (12 `rFonts` × 4 slot), `Wingdings (6)`, `Symbol (2)`; không tính Symbol của numbering mặc định.
+- **Hệ quả:** Báo cáo cho người dùng (ExceptionCollector) và audit nội bộ (FontAuditor) có đơn vị khác nhau nhưng cùng nguồn sự thật; test golden khóa cả hai (fixture 10).
+
+## D-017 — Ngưỡng nhận diện, chống dương tính giả & dấu câu VIQR
+
+- **Trạng thái:** Đã chốt (hiện thực M1, đã kiểm chứng trên 13 fixture).
+- **Quyết định:**
+  - `VietnameseScorer.Score` = `allowedRatio × (0.55 + 0.45 × min(1, specific/(letters×0.10)))`: tỷ lệ chữ cái hợp lệ nhân độ đặc dấu, bão hòa ở mật độ 10%; chữ ASCII thuần = 0.55.
+  - Thứ tự nhận diện: (1) text không NFC → `Nfd` 0.99 (surface legacy luôn precomposed); (2) có font hint + có non-ASCII + **không phải tiếng Việt sạch** → decode theo hint, nhận khi `decodedScore ≥ 0.85 && decodedScore ≥ surfaceScore − 0.02`; (3) mojibake cần chữ ký mojibake, `TryUndoMojibakeCp1252` đổi được text, `decodedScore ≥ 0.90`, `decodedScore ≥ surfaceScore + 0.03`, ≥ 2 chữ Việt; (4) VIQR ASCII cần chữ ký marker + `^`/`(`/`+` hoặc `dd`, `decodedScore ≥ 0.90`, `decodedScore − surfaceScore ≥ 0.15`, ≥ 2 chữ Việt; (5) không hint → thử TCVN3/VNI/VISCII khi có non-ASCII và không phải tiếng Việt sạch, nhận khi `decodedScore ≥ 0.93 && decodedScore ≥ surfaceScore + 0.04`, confidence tối đa **0.88** → hòa/không chắc → `Ambiguous` (UI hiện selector, kèm tối đa 4 phương án `CodecPreview`).
+  - **Khóa an toàn:** run chỉ ASCII không bao giờ bị decode (fixture 12); text đã là tiếng Việt Unicode hợp lệ (`IsLikelyCleanVietnamese`: mọi chữ cái thuộc bộ cho phép, có ≥ 1 chữ > U+007F) không bị decode dù run còn tên font legacy.
+  - **VIQR:** chỉ dấu `.`/`?` ở **vị trí cuối run** mới là dấu câu (giữ nguyên `WordKey.`, `dda^u?`); bên trong run là dấu thanh (`ba.n`, `chu? nghi~a`, `Tu+. do`).
+  - Run có trong `FixOptions.Selections` (người dùng chọn codec hoặc giữ nguyên) được **bỏ qua khi verification** (không bị gắn cờ lại).
+- **Hệ quả:** Không có fixture nào phải decode sai; fixture 07 (6 codec, không hint cho nhiều run) phân tích đúng từng run. Giới hạn đã biết: từ bị Word tách giữa chừng nhiều run có thể không đủ tín hiệu → người dùng chọn tay.
+
+## D-018 — Kiểm chứng đầu ra trước khi công bố (temp → verify → publish)
+
+- **Trạng thái:** Đã chốt (hiện thực M1).
+- **Quyết định:** `FixAsync` ghi file tạm `~wordkey-<guid>.tmp` cùng thư mục nguồn (chỉ thay các part "dirty", entry khác copy byte-for-byte, giữ nguyên thứ tự ZIP), rồi `OutputVerifier` kiểm tra:
+  - ZIP đọc được, thứ tự/tập entry khớp nguồn, part không sửa giống hệt nguồn, part bảo toàn giống hệt nguồn;
+  - mọi XML parse được; font audit (không font ngoài đích trừ ngoại lệ, không theme attr); text NFC;
+  - chạy lại detector trên output: không còn issue tự sửa được ngoài các run người dùng đã quyết định;
+  - fingerprint cấu trúc bảo toàn: `w:instrText`, `w:fldSimple/@w:instr`, bookmark, metadata `w:ins`/`w:del`/`w:moveFrom`/`w:moveTo`, `w:delText`, `w:sym`;
+  - Open XML SDK `OpenXmlValidator` chạy trên nguồn và output; chỉ chấp nhận lỗi trùng với baseline nguồn (output không phát sinh lỗi mới).
+  Nếu fail → `WordKeyException(VerificationFailed)` kèm `Data["VerificationErrors"]`, xóa file tạm, không công bố. Công bố bằng `File.Move(temp, dest, overwrite:false)` với tên `ten_Unicode.docx`, trùng → `ten_Unicode (2).docx`…
+- **Hệ quả:** Không bao giờ để lại file lỗi hoặc ghi đè nguồn; test golden chạy qua đúng đường verify này trên cả 13 fixture.

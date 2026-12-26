@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WordKey.Engine/WordKey.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WordKey.Engine.Tests/WordKey.Engine.Tests.csproj" />
+  </Folder>
+</Solution>
