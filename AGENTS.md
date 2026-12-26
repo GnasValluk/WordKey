@@ -16,8 +16,9 @@ long-term: it must be implemented **immediately after the first release** (M4, s
 1. **Never overwrite the source file.** Output is a new file named `ten_Unicode.docx` (name
    collision → `ten_Unicode (2).docx`, …). Save atomically (temp file in target folder →
    validate → replace).
-2. **Do not modify the workspace blindly.** This folder was empty and is **not a git repo**.
-   Do not run `git init`, delete, or rewrite user files unless explicitly asked.
+2. **Do not modify the workspace blindly.** The folder started empty; the user later asked
+   for it to be published on GitHub, so it is now a git repo (`origin` = GnasValluk/WordKey).
+   Do not delete or rewrite user files, force-push, or rewrite history unless explicitly asked.
 3. **Preserve default exceptions**:
    - OMML math runs (`m:oMath`/`m:oMathPara`, `m:r`) keep **Cambria Math**.
    - Symbol fonts (`Wingdings`, `Wingdings 2/3`, `Webdings`, `Symbol`, `Marlett`, `MT Extra`)
@@ -43,20 +44,24 @@ long-term: it must be implemented **immediately after the first release** (M4, s
 
 ## Current state (2026-12-26)
 
+- **Git / GitHub:** repo `main` at **https://github.com/GnasValluk/WordKey** (public),
+  remote `origin`. `.gitattributes` forces LF for text, binary for `.docx`/images.
 - **Done (M0, tooling side):** reference codecs (`vietnamese_codecs.py`), 134-entry mapping
   JSON, OOXML fixture kit, **13 source + 13 expected fixtures**, `fixtures/manifest.json`,
   validator (`13/13 PASS`), real Word COM smoke test (`26/26` open cleanly, Word 16.0).
 - **Done (docs):** `README.md`, this file, `docs/*` (PLAN, PROGRESS, DECISIONS, ARCHITECTURE,
   CODECS, FIXTURES, UI_UX).
-- **Done (M1, nearly complete):** .NET 10 SDK 10.0.405 installed; `WordKey.slnx`,
-  `src/WordKey.Engine` (codecs, detector/scorer, intake/rejection, font normalizer,
-  exception collector, output verifier, `WordKeyEngine.AnalyzeAsync`/`FixAsync`),
-  `tests/WordKey.Engine.Tests` (**96/96 PASS**). Engine outputs match golden fixtures
-  semantically **13/13**, fixture 13 is a no-op, second pass is idempotent, and all 12
-  engine outputs open cleanly in Word COM with statistics equal to the goldens.
-  Remaining M1 loose ends: CP1258 mojibake, CI (no git repo yet), a checked-in Word COM
-  script for engine outputs, extra M0.6 fixtures (chart/DrawingML/SmartArt/glossary).
-- **Not started:** Avalonia UI (M2), packaging (M3), M4 items.
+- **Done (M1, complete):** .NET 10 SDK 10.0.405 installed; `WordKey.slnx`,
+  `src/WordKey.Engine` (codecs incl. CP1258 mojibake, detector/scorer, intake/rejection,
+  font normalizer, exception collector, output verifier,
+  `WordKeyEngine.AnalyzeAsync`/`FixAsync`), `tests/WordKey.Engine.Tests` (**101/101 PASS**).
+  Engine outputs match golden fixtures semantically **13/13**, fixture 13 is a no-op,
+  second pass is idempotent, and all 12 engine outputs open cleanly in Word COM with
+  statistics equal to the goldens.
+- **Done (tooling/CI):** `tools/engine/run-fixtures.cs`,
+  `tools/fixtures/verify-engine-outputs-with-word.ps1` (12/12 PASS), `.github/workflows/ci.yml`.
+- **In progress:** Avalonia UI (M2) in `src/WordKey.App` + `tests/WordKey.App.Tests`.
+- **Not started:** packaging/release (M3), M0.6 extra fixtures, M4 items (`.doc` first).
 - **Environment facts:** Python 3.12.10 with python-docx 1.2.0, lxml, Pillow, fontTools,
   openpyxl; **.NET SDK 10.0.405** installed. Word is at
   `C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE`; no LibreOffice; legacy
@@ -86,6 +91,8 @@ python tools\fixtures\generate_fixtures.py        # rebuild all fixtures + manif
 python tools\fixtures\validate_fixtures.py        # static validation -> fixtures/validation-report.json
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-with-word.ps1
 #   -> opens all 26 docs read-only in hidden Word, writes fixtures/word-open-report.json
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-engine-outputs-with-word.ps1
+#   -> runs engine over fixtures, opens outputs + goldens in Word, writes fixtures/engine-word-report.json
 ```
 
 Reports (`fixtures/validation-report.json`, `fixtures/word-open-report.json`) are generated
@@ -130,12 +137,12 @@ and git-ignored; the `.docx` fixtures + `manifest.json` are the artifacts to kee
 
 ## Next actions (in order)
 
-1. Finish M1 loose ends: CP1258 mojibake decision/implementation, checked-in Word COM
-   script for engine outputs, extra fixtures for chart/DrawingML/SmartArt/glossary.
-2. Build M2 Avalonia UI per `docs/UI_UX.md` (`src/WordKey.App`, `tests/WordKey.App.Tests`),
+1. Build M2 Avalonia UI per `docs/UI_UX.md` (`src/WordKey.App`, `tests/WordKey.App.Tests`),
    consuming `WordKeyEngine.AnalyzeAsync` / `FixAsync`; confirm D-014 (clean file → no copy).
-3. M3 packaging/signing; then M4 — `.doc` first.
-4. Update `docs/PROGRESS.md` at every step; log new decisions in `docs/DECISIONS.md`.
+2. M3 packaging/signing/release; extra M0.6 fixtures (chart/DrawingML/SmartArt/glossary/CP1258);
+   then M4 — `.doc` first.
+3. Update `docs/PROGRESS.md` at every step; log new decisions in `docs/DECISIONS.md`.
+4. Commit and push to `origin/main` after each meaningful unit (CI runs on push/PR).
 
 ## Engine commands
 
@@ -143,4 +150,5 @@ and git-ignored; the `.docx` fixtures + `manifest.json` are the artifacts to kee
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'
 dotnet build WordKey.slnx -v m
 dotnet test tests\WordKey.Engine.Tests\WordKey.Engine.Tests.csproj
+dotnet run tools\engine\run-fixtures.cs -- --fixtures fixtures --out artifacts\engine-out
 ```

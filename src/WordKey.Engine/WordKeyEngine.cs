@@ -303,6 +303,7 @@ public sealed class WordKeyEngine
         IssueKind.Viqr => VietnameseCodecs.Decode(text, LegacyCodec.Viqr),
         IssueKind.Nfd => VietnameseCodecs.NormalizeNfc(text),
         IssueKind.MojibakeCp1252 => VietnameseCodecs.TryUndoMojibakeCp1252(text, out var decoded) ? decoded : text,
+        IssueKind.MojibakeCp1258 => VietnameseCodecs.TryUndoMojibakeCp1258(text, out var decoded8) ? decoded8 : text,
         _ => text,
     };
 

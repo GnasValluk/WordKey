@@ -88,7 +88,7 @@ Có. Cùng một surface có thể giải mã được bằng nhiều bảng mã
 ### 4.6 Mojibake UTF-8 ↔ CP1252 / CP1258
 - UTF-8 của tiếng Việt (2–3 byte/ký tự) bị đọc nhầm thành Windows-1252 → chuỗi như `Tiáº¿ng Viá»‡t`, `Cá»™ng hÃ²a`, `HÃ  Ná»™i`, `â€”` (dấu gạch ngang), `â€“`. Đặc trưng: các cụm `Ã`, `Â`, `áº`, `á»`, `á»‡`, `á»™`, `Æ°`, `Æ¡`, `â€`.
 - Đảo ngược: `mojibake.encode(cp1252).decode(utf8)` → NFC. CP1252 không định nghĩa 5 byte `0x81, 0x8D, 0x8F, 0x90, 0x9D`; nếu chuỗi UTF-8 gốc chứa các byte này, Python `cp1252` báo lỗi giải mã. Trong thực tế một số ứng dụng giải mã chúng như C1 control (kiểu Latin-1) — vì vậy engine nên thử cả hai cách ánh xạ byte khi khôi phục mojibake. Fixture chỉ chọn câu có thể mã hóa tròn qua CP1252.
-- **CP1258** (Windows Vietnamese 8-bit): là bảng mã tổ hợp (base + combining mark ở vùng `0xCC–0xFE`), không phải mojibake UTF-8. MVP hỗ trợ nhận diện/giải mã ở mức thử nghiệm (ưu tiên sau TCVN3/VNI/VISCII/VIQR/NFD/mojibake CP1252); cần fixture riêng khi triển khai đầy đủ.
+- **CP1258** (Windows Vietnamese 8-bit): bảng byte `0x80–0xFF` khác CP1252 ở `C3/CC/D0/D2/D5/DD/DE/E3/EC/F0/F2/F5/FD/FE` (ký tự Việt + dấu tổ hợp) và không định nghĩa `8A/8E/9A/9E` (cùng `81/8D/8F/90/9D`). M1 đã hiện thực giải mã mojibake UTF-8 ↔ CP1258 (`IssueKind.MojibakeCp1258`, xem D-019): sau CP1252, cùng ngưỡng, khử trùng lặp theo text kết quả; `TryUndoMojibakeCp1258` chỉ dùng bảng CP1258. Chưa có fixture `.docx` riêng (mới có unit test C#).
 - Mojibake không có font hint → nhận diện bằng mẫu + thử giải mã + điểm tiếng Việt. Cảnh giác chuỗi tiếng Pháp/Tây Ban Nha/Bồ Đào Nha có `Ã`, `áº`… — chỉ nhận khi kết quả là tiếng Việt hợp lệ.
 
 ### 4.7 ASCII / tiếng Anh trong font legacy
@@ -158,7 +158,7 @@ Khi gặp thuộc tính `asciiTheme`/`hAnsiTheme`/… → tra theme. Chỉ cần
 ## 7. Việc còn thiếu (theo dõi ở PROGRESS)
 
 - Fixture cho VISCII có ký tự C0/C1 (escape `_xHHHH_`).
-- Fixture CP1258 và ca mojibake có ký tự `â€”`, `Æ°`, `Æ¡` (một phần đã có trong 06/07).
+- Fixture CP1258 (mojibake UTF-8 ↔ CP1258) và ca mojibake có ký tự `â€”`, `Æ°`, `Æ¡` (một phần đã có trong 06/07).
 - Fixture cho VnTimeH khi trộn chữ hoa ASCII và chữ thường, hoặc heading `.VnArialH`.
 - Fixture cho văn bản không dấu/tiếng Anh trong VNI-Times và tiếng Anh có dấu câu dễ nhầm VIQR.
 - Bộ test âm tiết tiếng Việt hợp lệ cho scoring (cần thiết kế ở M1, có thể dùng danh sách vần hợp lệ).

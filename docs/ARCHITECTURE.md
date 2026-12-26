@@ -1,6 +1,6 @@
 # Kiến trúc WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái: thiết kế đã chốt cho MVP; mã nguồn .NET chưa dựng.
+Cập nhật: 2026-12-26 · Trạng thái: thiết kế đã chốt cho MVP; engine M1 đã hiện thực đầy đủ (`src/WordKey.Engine`), UI M2 đang dựng (`src/WordKey.App`).
 
 ## 1. Nguyên tắc
 

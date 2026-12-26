@@ -11,6 +11,7 @@ Supported:
   * viscii - VISCII surface
   * viqr   - VIQR plain ASCII
   * mojibake_utf8_cp1252 - UTF-8 bytes mis-read as Windows-1252
+  * mojibake_utf8_cp1258 - UTF-8 bytes mis-read as Windows-1258 (Vietnamese 8-bit)
 
 Legacy byte encodings are surfaced in OOXML as Latin-1 code points
 (0x00..0xFF -> U+0000..U+00FF), matching how Word stores legacy font text.
@@ -121,6 +122,20 @@ def undo_mojibake_utf8_cp1252(mojibake: str) -> str:
     return nfc(mojibake.encode("cp1252").decode("utf-8"))
 
 
+def mojibake_utf8_cp1258(text: str) -> str:
+    """Return text as UTF-8 bytes mis-interpreted as Windows-1258.
+
+    Raises UnicodeDecodeError when the UTF-8 bytes include a CP1258-undefined
+    byte (0x81, 0x8A, 0x8D, 0x8E, 0x8F, 0x90, 0x9A, 0x9D, 0x9E). In particular
+    "Đ" (U+0110 = C4 90) cannot be represented in CP1258 mojibake.
+    """
+    return nfc(text).encode("utf-8").decode("cp1258")
+
+
+def undo_mojibake_utf8_cp1258(mojibake: str) -> str:
+    return nfc(mojibake.encode("cp1258").decode("utf-8"))
+
+
 def scramble_combining_order(text: str) -> str:
     """NFD text whose combining marks are deliberately out of canonical order.
 
@@ -160,6 +175,17 @@ def self_test() -> None:
         except UnicodeDecodeError:
             continue
         assert undo_mojibake_utf8_cp1252(m) == s
+        try:
+            m8 = mojibake_utf8_cp1258(s)
+        except UnicodeDecodeError:
+            continue
+        assert undo_mojibake_utf8_cp1258(m8) == s
+    # CP1258 differs from CP1252 on bytes C3/CC/D0/D2/D5/DD/DE/E3/EC/F0/F2/F5/FD/FE.
+    s8 = "Báo cáo tổng kết công tác chuyển đổi số năm 2026"
+    assert mojibake_utf8_cp1258(s8) == (
+        "BĂ¡o cĂ¡o tá»•ng káº¿t cĂ´ng tĂ¡c chuyá»ƒn Ä‘á»•i sá»‘ nÄƒm 2026"
+    )
+    assert undo_mojibake_utf8_cp1258(mojibake_utf8_cp1258(s8)) == s8
     s = "Tiếng Việt — Cộng hòa xã hội chủ nghĩa Việt Nam"
     assert nfc(nfd(s)) == s
     assert nfc(scramble_combining_order(s)) == s

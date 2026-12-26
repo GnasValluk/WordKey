@@ -1,6 +1,6 @@
 # Kế hoạch phát triển WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 gần xong (engine .NET 10 + 96 test xanh, golden 13/13); chưa bắt đầu M2**
+Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 101 test xanh, golden 13/13, CP1258, script Word output, CI); M2 đang dựng**
 
 ## 1. Mục tiêu sản phẩm
 
@@ -57,11 +57,12 @@ Mục tiêu: có "hợp đồng" rõ ràng cho engine trước khi viết code .
 
 **Tiêu chí nghiệm thu M0:** 100% fixture source/expected mở sạch trong Word; validator xanh; mỗi loại lỗi trong phạm vi MVP có ít nhất một fixture và một kỳ vọng rõ ràng; tài liệu đủ để agent/người mới tiếp quản.
 
-### M1 — Core engine (4–6 ngày) — gần xong
+### M1 — Core engine (4–6 ngày) — ✅ xong
 
 Mục tiêu: thư viện `WordKey.Engine` (net10.0) xử lý toàn bộ pipeline trên `.docx`, không UI.
-Hiện trạng 2026-12-26: engine + test đã có (96/96 PASS, golden 13/13, Word COM output 12/12);
-còn CP1258, CI, script Word cho output, fixture bổ sung.
+Hiện trạng 2026-12-26: engine + test đã có (**101/101 PASS**, golden 13/13, Word COM output 12/12);
+CP1258, CI (`ci.yml`), script Word cho output (`verify-engine-outputs-with-word.ps1`) đã xong.
+M0.6 (fixture bổ sung) vẫn để mở, không chặn M2.
 
 | # | Hạng mục | Chi tiết |
 |---|---|---|

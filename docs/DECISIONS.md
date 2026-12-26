@@ -146,3 +146,14 @@ ghi rõ "thay thế D-xxx". Ngày chốt ban đầu: 2026-12-26.
   - Open XML SDK `OpenXmlValidator` chạy trên nguồn và output; chỉ chấp nhận lỗi trùng với baseline nguồn (output không phát sinh lỗi mới).
   Nếu fail → `WordKeyException(VerificationFailed)` kèm `Data["VerificationErrors"]`, xóa file tạm, không công bố. Công bố bằng `File.Move(temp, dest, overwrite:false)` với tên `ten_Unicode.docx`, trùng → `ten_Unicode (2).docx`…
 - **Hệ quả:** Không bao giờ để lại file lỗi hoặc ghi đè nguồn; test golden chạy qua đúng đường verify này trên cả 13 fixture.
+
+## D-019 — Mojibake UTF-8 ↔ CP1258 bên cạnh CP1252
+
+- **Trạng thái:** Đã chốt (hiện thực M1, đã kiểm chứng bằng unit test; fixture CP1258 riêng sẽ bổ sung ở M0.6).
+- **Quyết định:**
+  - Bổ sung bảng byte Windows-1258 (`0x80–0xFF`, khác CP1252 ở `C3/CC/D0/D2/D5/DD/DE/E3/EC/F0/F2/F5/FD/FE`; không định nghĩa `8A/8E/9A/9E` cùng các byte `81/8D/8F/90/9D`).
+  - `VietnameseCodecs.MojibakeFromUtf8Cp1258` (tham chiếu/test) và `TryUndoMojibakeCp1258` (encode CP1258 → decode UTF-8 strict → NFC, từ chối nếu byte không thuộc bảng hoặc UTF-8 không hợp lệ).
+  - Detector `IssueKind.MojibakeCp1258`: chạy sau `MojibakeCp1252`, cùng chữ ký mojibake mở rộng (`Ă`), cùng ngưỡng `decodedScore ≥ 0.90 && decodedScore ≥ surfaceScore + 0.03` và ≥ 2 chữ Việt. Nếu CP1252 và CP1258 cho cùng text sau giải mã thì chỉ thêm một phương án (CP1252 thắng) — không tạo preview trùng.
+  - `TryUndoMojibakeCp1258` ưu tiên đúng bảng CP1258 (không thử CP1252 thay thế) để tránh đoán sai bảng mã; text không khả đảo (ví dụ còn ký tự `Đ`/`Ơ` sạch) bị từ chối.
+  - `MojibakeCp1258` dùng được trong `FixOptions.Selections` như mọi codec cụ thể.
+- **Hệ quả:** Test C# phủ round-trip CP1258, khác biệt CP1252, vùng byte dùng chung, câu tiếng Việt có `Đ` không mã hóa được CP1258 (ném lỗi rõ ràng ở hàm mã hóa tham chiếu). Fixture 06 vẫn là CP1252; chưa có fixture `.docx` CP1258.

@@ -17,6 +17,7 @@ __pycache__/
 # Generated fixture reports (re-run tools/fixtures scripts to rebuild)
 fixtures/validation-report.json
 fixtures/word-open-report.json
+fixtures/engine-word-report.json
 
 # Word lock/owner files
 ~$*

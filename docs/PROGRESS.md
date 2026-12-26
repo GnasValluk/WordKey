@@ -15,8 +15,8 @@
 | M0.5 Tài liệu + agent notes | ✅ Xong | README, AGENTS, docs/* |
 | M0.6 Fixture bổ sung (chart, SmartArt, glossary, even-page…) | ⬜ Chưa làm | xem mục "Khoảng trống" |
 | M0.7 Cài .NET 10 SDK | ✅ Xong | .NET SDK 10.0.405 |
-| M1 Core engine | 🟡 Gần xong | engine + analyzer + normalizer + verification + **96/96 test PASS**; golden **13/13**; Word COM output **12/12**; còn CP1258, CI, script Word cho output |
-| M2 Avalonia UI | ⬜ Chưa bắt đầu | |
+| M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **101/101 test PASS**; golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
+| M2 Avalonia UI | 🟡 Đang làm | `src/WordKey.App` + `tests/WordKey.App.Tests` theo `docs/UI_UX.md` |
 | M3 Gia cố & phát hành v1.0 | ⬜ Chưa bắt đầu | |
 | M4 `.doc` (ưu tiên ngay sau v1.0) | ⬜ Chưa bắt đầu | **bắt buộc ngay sau phát hành đầu tiên** |
 
@@ -69,16 +69,33 @@
 - Chạy `probe_fix` (tạm, ngoài repo) qua `FixAsync` cho 13 fixture: fixture 01–12 `Changed=true`, đúng `RunsFixed` (6, 5, 4, 3, 6, 6, 7, 0, 0, 0, 0, 0) và `RunsLeftForReview=0`; fixture 13 `Changed=false, OutputPath=null`, không tạo file; chạy lần 2 trên output: `Changed=false`.
 - Word COM trên 12 output engine (script tạm, Word 16.0): **12/12 mở sạch**; thống kê Word trùng golden expected (pages/chars/paragraphs/comments/footnotes/endnotes/shapes/inline/tables/fields/revisions). Chưa đưa script kiểm tra output vào repo (mới kiểm tra thủ công).
 
+### 2026-12-26 — Hoàn tất M1: CP1258, script Word output, CI, repo GitHub
+
+**Repo GitHub**
+- Người dùng yêu cầu tạo repo GitHub và hoàn thiện dự án → đã `git init -b main`, thêm `.gitattributes` (ép LF cho text, binary cho `.docx`/ảnh), commit đầu `5529ff6`, tạo repo công khai **https://github.com/GnasValluk/WordKey** và push `main`.
+
+**CP1258 (D-019)**
+- `VietnameseCodecs`: bảng byte CP1258 (`Cp1258High`/`Cp1258Reverse`), `MojibakeFromUtf8Cp1258`, `TryUndoMojibakeCp1258`; `IssueKind.MojibakeCp1258`; detector thử CP1258 sau CP1252 (cùng chữ ký/ngưỡng, khử trùng lặp theo text kết quả); `WordKeyEngine.ApplyCodec` hỗ trợ `MojibakeCp1258`.
+- `tools/fixtures/vietnamese_codecs.py`: thêm `mojibake_utf8_cp1258` / `undo_mojibake_utf8_cp1258` + self-test (vẫn OK).
+- Test mới: round-trip CP1258, khác CP1252, vùng byte dùng chung, câu có `Đ` không mã hóa được CP1258, detector nhận mojibake CP1258 không cần font hint, text sạch có `Ă`/`â` không bị nhận nhầm. Tổng **101/101 PASS**.
+
+**Script kiểm chứng output engine**
+- `tools/engine/run-fixtures.cs` (file-based .NET app): chạy `FixAsync` qua toàn bộ manifest, kiểm tra `Changed`, tên output, no-op fixture 13, chạy lần 2 idempotent.
+- `tools/fixtures/verify-engine-outputs-with-word.ps1`: gọi runner, mở ẩn từng output + golden trong Word thật, so thống kê (pages/chars/comments/notes/shapes/tables/fields/revisions/math), ghi `fixtures/engine-word-report.json` (git-ignore). Kết quả: **12/12 PASS**, Word 16.0.
+
+**CI**
+- `.github/workflows/ci.yml`: job engine (.NET 10: restore → build Release → `dotnet test` → `run-fixtures.cs`) và job fixture (Python 3.12: codec self-test + `validate_fixtures.py`).
+
 ## Đang làm
 
-- M1 gần xong; việc còn lại trước khi chuyển hẳn sang M2: bổ sung CP1258 (nếu giữ trong phạm vi MVP), đưa smoke test Word cho output engine thành script/CI (khi có repo git), thêm vài fixture M0.6 (chart/DrawingML/SmartArt/glossary).
+- M2: dựng `src/WordKey.App` (Avalonia 11 + MVVM) theo `docs/UI_UX.md`, nối `WordKeyEngine.AnalyzeAsync`/`FixAsync`; `tests/WordKey.App.Tests` cho ViewModel.
 
 ## Kế tiếp (theo thứ tự)
 
-1. **Hoàn tất M1**: CP1258 (hoặc ghi rõ hoãn), CI `dotnet test` (cần git repo — chưa có), script Word COM kiểm tra output engine.
-2. **M2 Avalonia UI**: tạo `WordKey.App` + `WordKey.App.Tests`, dùng `WordKeyEngine.AnalyzeAsync` / `FixAsync`; theo `docs/UI_UX.md`; xác nhận D-014 với người dùng.
-3. Hoàn thiện các fixture M0.6 còn thiếu song song khi có thời gian.
-4. M3 đóng gói/ký số/phát hành v1.0 → **M4: `.doc` ngay sau phát hành đầu tiên**.
+1. **M2 Avalonia UI**: hoàn thiện màn hình chính, trạng thái file, chọn codec thủ công, ghi đè ngoại lệ, test ViewModel; xác nhận D-014 với người dùng.
+2. **M3**: publish tự chứa win-x64, icon/metadata, changelog, tài liệu người dùng; ký số installer khi có chứng chỉ.
+3. Hoàn thiện các fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/CP1258 `.docx`).
+4. **M4: `.doc` ngay sau phát hành đầu tiên**.
 
 ## Khoảng trống đã biết (chưa có fixture / chưa kiểm chứng)
 
@@ -87,16 +104,16 @@
 - **WordArt / shape text**, **embedded OLE object**, **embedded Excel trong chart**.
 - **Tài liệu Word thật** từ người dùng (chưa có mẫu); các biến thể do Word tự sinh (rsid, `w14`, customXml phức tạp).
 - **File lỗi/biên trong fixture**: `.doc`, `.docm`, `.dotx`, mã hóa, chữ ký số, ZIP hỏng, thiếu `word/document.xml`, file quá lớn/cực nhiều entry — engine đã có test dựng file lỗi trực tiếp (`IntakeTests`), nhưng chưa có fixture `.docx` cố định trong `fixtures/`; chưa test file cực lớn (hàng trăm trang/nhiều ảnh) và đường dẫn dài/tiếng Việt.
-- **CP1258**: mojibake engine hiện chỉ hỗ trợ UTF-8 ↔ CP1252 (đúng fixture 06); CP1258 thuộc phạm vi MVP trong `PLAN.md` nhưng chưa hiện thực/kiểm chứng.
+- **CP1258 fixture**: mojibake CP1258 đã hiện thực + unit test (D-019) nhưng chưa có fixture `.docx` riêng (fixture 06 vẫn là CP1252).
 - **Chart/DrawingML/diagram**: engine có chuẩn hóa `a:latin|ea|cs|sym` trong story/chart/diagram nhưng chưa có fixture kiểm chứng; chưa có test riêng cho `OpenXmlValidator` với chart/SmartArt.
 - **Từ bị Word tách giữa chừng nhiều run** (cùng một từ chia nhiều `w:r`): nhận diện theo từng run có thể không đủ tín hiệu → giữ nguyên/chờ người dùng chọn; chưa có fixture.
 - **Preset/font khác** (Arial, giữ font hiện tại) — engine đã tham số hóa `NormalizationPreset`, nhưng chưa test preset ngoài TNR.
 - **Rendering thực tế** của file expected/output trong Word (mới chỉ kiểm tra mở sạch + thống kê).
-- **Smoke test Word cho output engine**: chạy thủ công bằng script tạm (12/12 PASS), chưa có script cố định trong repo.
+- **Smoke test Word cho output engine**: đã có script cố định `tools/fixtures/verify-engine-outputs-with-word.ps1` (12/12 PASS, Word 16.0); script cần Word trên Windows nên không chạy trong CI Linux.
 
 ## Nhật ký quyết định phát sinh trong ngày
 
-- Xem `docs/DECISIONS.md` (D-001 … D-018). Các điểm mới chốt trong lúc làm fixture:
+- Xem `docs/DECISIONS.md` (D-001 … D-019). Các điểm mới chốt trong lúc làm fixture:
   - Fixture 13 (`13_already_clean`) được tạo bằng cách chuẩn hóa luôn theme/styles/numbering của source để source thực sự "sạch 100%" — dùng để test no-op/idempotent.
   - Fixture 11 mở rộng bảng 4 cột có ô gộp để chứa đủ tiêu đề "Kế hoạch / Thực hiện / Ghi chú".
   - Fixture 12 dùng câu tiếng Anh thuần trong font legacy; bỏ ý định nhồi mã VIQR vào câu tiếng Anh để tránh fixture tự mâu thuẫn.

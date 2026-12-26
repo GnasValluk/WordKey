@@ -85,19 +85,30 @@ public static partial class TextIssueDetector
 
         var candidates = new List<DetectionResult>();
 
-        // 3. Mojibake: UTF-8 bytes mis-read as Windows-1252.
-        if (hasNonAscii && HasMojibakeSignature(text) &&
-            VietnameseCodecs.TryUndoMojibakeCp1252(text, out var undone) &&
-            !string.Equals(undone, text, StringComparison.Ordinal))
+        // 3. Mojibake: UTF-8 bytes mis-read as Windows-1252 or Windows-1258.
+        //    Both share most of the byte table; when they produce the same text the
+        //    CP1252 candidate wins (no duplicate/ambiguous previews).
+        if (hasNonAscii && HasMojibakeSignature(text))
         {
-            var decodedScore = VietnameseScorer.Score(undone);
             var surfaceScore = VietnameseScorer.Score(text);
-            if (decodedScore >= 0.90 && decodedScore >= surfaceScore + 0.03 &&
-                VietnameseScorer.CountVietnameseLetters(undone) >= 2)
+
+            void AddMojibake(IssueKind kind, bool ok, string decoded)
             {
-                var confidence = Math.Min(1.0, 0.80 + 0.20 * decodedScore);
-                candidates.Add(new DetectionResult(IssueKind.MojibakeCp1252, confidence, undone, Array.Empty<CodecPreview>()));
+                if (!ok || string.Equals(decoded, text, StringComparison.Ordinal)) return;
+                if (candidates.Any(c => string.Equals(c.SuggestedText, decoded, StringComparison.Ordinal))) return;
+                var decodedScore = VietnameseScorer.Score(decoded);
+                if (decodedScore >= 0.90 && decodedScore >= surfaceScore + 0.03 &&
+                    VietnameseScorer.CountVietnameseLetters(decoded) >= 2)
+                {
+                    var confidence = Math.Min(1.0, 0.80 + 0.20 * decodedScore);
+                    candidates.Add(new DetectionResult(kind, confidence, decoded, Array.Empty<CodecPreview>()));
+                }
             }
+
+            AddMojibake(IssueKind.MojibakeCp1252,
+                VietnameseCodecs.TryUndoMojibakeCp1252(text, out var undone1252), undone1252);
+            AddMojibake(IssueKind.MojibakeCp1258,
+                VietnameseCodecs.TryUndoMojibakeCp1258(text, out var undone1258), undone1258);
         }
 
         // 4. VIQR: plain ASCII with Vietnamese markers.
@@ -183,6 +194,7 @@ public static partial class TextIssueDetector
                text.Contains("Ä", StringComparison.Ordinal) ||
                text.Contains("Å", StringComparison.Ordinal) ||
                text.Contains("Æ", StringComparison.Ordinal) ||
+               text.Contains("Ă", StringComparison.Ordinal) ||
                text.Contains("á»", StringComparison.Ordinal) ||
                text.Contains("áº", StringComparison.Ordinal) ||
                text.Contains("â€", StringComparison.Ordinal);
@@ -207,6 +219,7 @@ public static partial class TextIssueDetector
         IssueKind.Viscii => "VISCII",
         IssueKind.Viqr => "VIQR",
         IssueKind.MojibakeCp1252 => "Mojibake (UTF-8/CP1252)",
+        IssueKind.MojibakeCp1258 => "Mojibake (UTF-8/CP1258)",
         IssueKind.Nfd => "Unicode NFD",
         _ => "Không xác định",
     };

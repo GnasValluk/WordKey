@@ -25,6 +25,33 @@ public static class VietnameseCodecs
 
     private static readonly FrozenDictionary<char, byte> Cp1252Reverse = BuildCp1252Reverse();
 
+    /// <summary>
+    /// Windows-1258 high-byte table (0x80..0xFF). Differs from Windows-1252 on
+    /// C3/CC/D0/D2/D5/DD/DE/E3/EC/F0/F2/F5/FD/FE (Vietnamese letters + combining marks)
+    /// and leaves 8A/8E/9A/9E undefined.
+    /// </summary>
+    private static readonly char?[] Cp1258High =
+    {
+        '\u20AC', null, '\u201A', '\u0192', '\u201E', '\u2026', '\u2020', '\u2021',
+        '\u02C6', '\u2030', null, '\u2039', '\u0152', null, null, null,
+        null, '\u2018', '\u2019', '\u201C', '\u201D', '\u2022', '\u2013', '\u2014',
+        '\u02DC', '\u2122', null, '\u203A', '\u0153', null, null, '\u0178',
+        '\u00A0', '\u00A1', '\u00A2', '\u00A3', '\u00A4', '\u00A5', '\u00A6', '\u00A7',
+        '\u00A8', '\u00A9', '\u00AA', '\u00AB', '\u00AC', '\u00AD', '\u00AE', '\u00AF',
+        '\u00B0', '\u00B1', '\u00B2', '\u00B3', '\u00B4', '\u00B5', '\u00B6', '\u00B7',
+        '\u00B8', '\u00B9', '\u00BA', '\u00BB', '\u00BC', '\u00BD', '\u00BE', '\u00BF',
+        '\u00C0', '\u00C1', '\u00C2', '\u0102', '\u00C4', '\u00C5', '\u00C6', '\u00C7',
+        '\u00C8', '\u00C9', '\u00CA', '\u00CB', '\u0300', '\u00CD', '\u00CE', '\u00CF',
+        '\u0110', '\u00D1', '\u0309', '\u00D3', '\u00D4', '\u01A0', '\u00D6', '\u00D7',
+        '\u00D8', '\u00D9', '\u00DA', '\u00DB', '\u00DC', '\u01AF', '\u0303', '\u00DF',
+        '\u00E0', '\u00E1', '\u00E2', '\u0103', '\u00E4', '\u00E5', '\u00E6', '\u00E7',
+        '\u00E8', '\u00E9', '\u00EA', '\u00EB', '\u0301', '\u00ED', '\u00EE', '\u00EF',
+        '\u0111', '\u00F1', '\u0323', '\u00F3', '\u00F4', '\u01A1', '\u00F6', '\u00F7',
+        '\u00F8', '\u00F9', '\u00FA', '\u00FB', '\u00FC', '\u01B0', '\u20AB', '\u00FF',
+    };
+
+    private static readonly FrozenDictionary<char, byte> Cp1258Reverse = BuildCp1258Reverse();
+
     /// <summary>All 134 precomposed Vietnamese letters (used by the scorer).</summary>
     public static IReadOnlySet<char> VietnameseLetters => Data.Value.VietnameseLetters;
 
@@ -37,6 +64,19 @@ public static class VietnameseCodecs
         for (var i = 0; i < Cp1252High.Length; i++)
         {
             if (Cp1252High[i] is { } ch)
+            {
+                map[ch] = (byte)(0x80 + i);
+            }
+        }
+        return map.ToFrozenDictionary();
+    }
+
+    private static FrozenDictionary<char, byte> BuildCp1258Reverse()
+    {
+        var map = new Dictionary<char, byte>();
+        for (var i = 0; i < Cp1258High.Length; i++)
+        {
+            if (Cp1258High[i] is { } ch)
             {
                 map[ch] = (byte)(0x80 + i);
             }
@@ -220,6 +260,64 @@ public static class VietnameseCodecs
                 bytes[i] = (byte)ch;
             }
             else if (Cp1252Reverse.TryGetValue(ch, out var b))
+            {
+                bytes[i] = b;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        string result;
+        try
+        {
+            result = StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+
+        decoded = NormalizeNfc(result);
+        return true;
+    }
+
+    /// <summary>UTF-8 text mis-read as Windows-1258 (Vietnamese 8-bit code page).</summary>
+    public static string MojibakeFromUtf8Cp1258(string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(NormalizeNfc(text));
+        var sb = new StringBuilder(bytes.Length);
+        foreach (var b in bytes)
+        {
+            if (b < 0x80)
+            {
+                sb.Append((char)b);
+                continue;
+            }
+            var mapped = Cp1258High[b - 0x80] ?? throw new InvalidOperationException(
+                $"Byte 0x{b:X2} is not defined in Windows-1258.");
+            sb.Append(mapped);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Reverse mojibake: encode as Windows-1258 bytes, decode as strict UTF-8, NFC.
+    /// Returns false when the text is not reversible CP1258 mojibake.
+    /// </summary>
+    public static bool TryUndoMojibakeCp1258(string text, out string decoded)
+    {
+        decoded = text;
+        var bytes = new byte[text.Length];
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (ch < 0x80)
+            {
+                bytes[i] = (byte)ch;
+            }
+            else if (Cp1258Reverse.TryGetValue(ch, out var b))
             {
                 bytes[i] = b;
             }

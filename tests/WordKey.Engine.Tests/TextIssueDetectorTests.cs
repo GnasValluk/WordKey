@@ -98,6 +98,25 @@ public class TextIssueDetectorTests
     }
 
     [Theory]
+    [InlineData("BĂ¡o cĂ¡o tá»•ng káº¿t cĂ´ng tĂ¡c chuyá»ƒn Ä‘á»•i sá»‘ nÄƒm 2026", "Báo cáo tổng kết công tác chuyển đổi số năm 2026")]
+    [InlineData("Cá»™ng hĂ²a xĂ£ há»™i chá»§ nghÄ©a Viá»‡t Nam", "Cộng hòa xã hội chủ nghĩa Việt Nam")]
+    [InlineData("ChĂ\u00a0o má»«ng báº¡n Ä‘áº¿n vá»›i tĂ\u00a0i liá»‡u WordKey.", "Chào mừng bạn đến với tài liệu WordKey.")]
+    public void Cp1258_Mojibake_Is_Undone_Without_Font_Hint(string mojibake, string expected)
+    {
+        var result = TextIssueDetector.Detect(mojibake, FontHint.None);
+        Assert.Equal(IssueKind.MojibakeCp1258, result.Kind);
+        Assert.Equal(expected, result.SuggestedText);
+        Assert.True(result.Confidence >= TextIssueDetector.AutoFixThreshold);
+    }
+
+    [Fact]
+    public void Clean_Text_With_Dot_And_Breve_Is_Not_Mojibake()
+    {
+        var result = TextIssueDetector.Detect("Ăn cơm cùng gia đình.", FontHint.None);
+        Assert.Equal(IssueKind.None, result.Kind);
+    }
+
+    [Theory]
     [InlineData("Tie^'ng Vie^.t", "Tiếng Việt")]
     [InlineData("Co^.ng ho`a xa~ ho^.i chu? nghi~a Vie^.t Nam", "Cộng hòa xã hội chủ nghĩa Việt Nam")]
     [InlineData("Cha`o mu+`ng ba.n dde^'n vo+'i ta`i lie^.u WordKey.", "Chào mừng bạn đến với tài liệu WordKey.")]

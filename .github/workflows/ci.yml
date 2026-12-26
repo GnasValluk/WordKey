@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: Engine (.NET 10)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore WordKey.slnx
+      - name: Build
+        run: dotnet build WordKey.slnx -c Release --no-restore -v m
+      - name: Test engine
+        run: dotnet test tests/WordKey.Engine.Tests/WordKey.Engine.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
+      - name: Run engine over all fixtures
+        run: dotnet run tools/engine/run-fixtures.cs -- --fixtures fixtures --out "$RUNNER_TEMP/wk-engine-out"
+
+  fixtures:
+    name: Fixtures (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip python-docx lxml Pillow
+      - name: Codec self-test
+        run: python tools/fixtures/vietnamese_codecs.py
+      - name: Validate fixtures
+        run: python tools/fixtures/validate_fixtures.py

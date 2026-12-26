@@ -2,7 +2,7 @@
 
 Công cụ desktop phát hiện và sửa lỗi font / bảng mã tiếng Việt trong tài liệu Word, chuẩn hóa toàn bộ về **Unicode NFC + Times New Roman** (mặc định hiện tại), giữ nguyên công thức toán và font ký hiệu.
 
-> Trạng thái: **M0 — khóa quy tắc & fixtures (đang hoàn tất)**. Chưa có mã nguồn engine/UI .NET; bộ fixture tổng hợp và tài liệu thiết kế đã sẵn sàng.
+> Trạng thái: **M1 hoàn tất** — engine .NET 10 (`src/WordKey.Engine`) đã xử lý đủ 13 fixture (văn bản, font, ngoại lệ, bảo toàn cấu trúc, xác minh trước khi lưu), **101/101 test xanh**, golden **13/13**, Word COM mở sạch **12/12** output engine. Đang bước sang **M2 — giao diện Avalonia 11**.
 
 ## Vì sao có repo này
 
@@ -10,7 +10,7 @@ Tài liệu Word tiếng Việt lỗi thường gặp ở nhiều dạng:
 
 - Chữ hiển thị kiểu `TiÕng ViÖt`, `Tieáng Vieät`, `Tie^'ng Vie^.t`, `Tiªng Vi®t` (TCVN3/ABC, VNI, VIQR, VISCII).
 - Chữ Unicode bị phân rã NFD hoặc sai thứ tự dấu tổ hợp.
-- Mojibake UTF-8 bị đọc nhầm thành Windows-1252 (`Tiáº¿ng Viá»‡t`).
+- Mojibake UTF-8 bị đọc nhầm thành Windows-1252 (`Tiáº¿ng Viá»‡t`) hoặc Windows-1258 (`BĂ¡o cĂ¡o`).
 - Font lẫn lộn: Calibri/Arial/Georgia/theme… ở thân văn bản, header/footer, footnote, endnote, comment, textbox, bảng, numbering, `docDefaults`, theme.
 
 WordKey nhận diện theo từng run (kết hợp gợi ý font + chấm điểm tiếng Việt), giải mã về Unicode NFC, chuẩn hóa font ở mọi nơi font có thể xuất hiện, xác minh rồi lưu file mới `ten_Unicode.docx` — **không ghi đè file gốc**.
@@ -31,13 +31,12 @@ Ngoài phạm vi MVP: `.doc`, `.docm`, file mã hóa/mật khẩu, tài liệu c
 - **.NET 10 LTS + C# + Avalonia 11 (MVVM)** cho desktop.
 - Engine thao tác trực tiếp ZIP/XML OOXML, dùng Open XML SDK để xác thực.
 - Test: xUnit + golden fixtures + smoke test bằng Microsoft Word (COM) trên Windows.
-- Đóng gói: Velopack/MSIX có ký số.
-
-> Máy phát triển hiện tại chưa cài .NET SDK (chỉ có runtime 10.0.16) — cần cài .NET 10 SDK trước khi bắt đầu M1.
+- Đóng gói: Velopack/MSIX có ký số (chuẩn bị ở M3).
 
 ## Cấu trúc repo
 
 ```
+.github/workflows/ci.yml   CI: build + test engine, chạy engine qua fixture, validate fixture Python
 AGENTS.md                  Ghi chú vận hành cho coding agent
 README.md                  Tệp này
 docs/
@@ -52,16 +51,36 @@ fixtures/
   manifest.json            Nguồn sự thật của 13 fixture (mô tả, kỳ vọng, hash)
   source/*.docx            Đầu vào cố ý lỗi
   expected/*.docx          Đầu ra vàng (Unicode NFC + Times New Roman)
-tools/fixtures/
-  vn_legacy_tables.json    Bảng ánh xạ 134 ký tự tiếng Việt (TCVN3/VNI/VISCII/VIQR)
-  vietnamese_codecs.py     Codec tham chiếu + self-test
-  docx_kit.py              Bộ dựng OOXML cho fixture + chuẩn hóa golden
-  generate_fixtures.py     Sinh source + expected + manifest
-  validate_fixtures.py     Kiểm tra cấu trúc XML, văn bản, font, media
-  verify-with-word.ps1     Mở thử toàn bộ fixture bằng Microsoft Word thật
+src/
+  WordKey.Engine/          Thư viện engine .NET 10 (codec, intake, detection, normalization, verification)
+tests/
+  WordKey.Engine.Tests/    xUnit: codec, detector, golden fixture, tùy chọn/chọn tay, intake
+tools/
+  engine/run-fixtures.cs   Chạy engine qua toàn bộ fixture (file-based .NET app)
+  fixtures/
+    vn_legacy_tables.json  Bảng ánh xạ 134 ký tự tiếng Việt (TCVN3/VNI/VISCII/VIQR)
+    vietnamese_codecs.py   Codec tham chiếu + self-test
+    docx_kit.py            Bộ dựng OOXML cho fixture + chuẩn hóa golden
+    generate_fixtures.py   Sinh source + expected + manifest
+    validate_fixtures.py   Kiểm tra cấu trúc XML, văn bản, font, media
+    verify-with-word.ps1   Mở thử 26 fixture bằng Microsoft Word thật
+    verify-engine-outputs-with-word.ps1  Chạy engine rồi so output với golden trong Word thật
 ```
 
-## Chạy nhanh (fixture tooling, Python 3.12 + python-docx + lxml + Pillow)
+## Chạy nhanh
+
+### Engine .NET 10
+
+```powershell
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'
+dotnet build WordKey.slnx -v m
+dotnet test tests\WordKey.Engine.Tests\WordKey.Engine.Tests.csproj
+dotnet run tools\engine\run-fixtures.cs -- --fixtures fixtures --out artifacts\engine-out
+```
+
+Kết quả kiểm chứng gần nhất: **101/101 test PASS**, golden **13/13**, `run-fixtures` **12 output + 1 no-op**, Word COM trên output engine **12/12 mở sạch** và thống kê trùng golden.
+
+### Fixture tooling (Python 3.12 + python-docx + lxml + Pillow)
 
 ```powershell
 # Bắt buộc UTF-8 trong PowerShell để tiếng Việt không bị hỏng
@@ -72,10 +91,11 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 python tools\fixtures\vietnamese_codecs.py       # self-test codec -> vietnamese_codecs self-test OK
 python tools\fixtures\generate_fixtures.py       # sinh lại fixtures/source, expected, manifest.json
 python tools\fixtures\validate_fixtures.py       # 13/13 passed, ghi fixtures/validation-report.json
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-with-word.ps1  # 26/26 mở sạch trong Word
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-with-word.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-engine-outputs-with-word.ps1
 ```
 
-Kết quả kiểm chứng gần nhất (2026-12-26): validate **13/13 PASS**, Word COM (Word 16.0) **26/26 file mở sạch**.
+Kết quả kiểm chứng gần nhất (2026-12-26): validate **13/13 PASS**, Word COM fixture **26/26**, Word COM output engine **12/12** (Word 16.0).
 
 ## Tài liệu
 

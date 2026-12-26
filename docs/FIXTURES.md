@@ -13,13 +13,17 @@ fixtures/
   expected/<id>.docx            13 file vàng
   validation-report.json        sinh bởi validate_fixtures.py (git-ignore)
   word-open-report.json         sinh bởi verify-with-word.ps1 (git-ignore)
+  engine-word-report.json       sinh bởi verify-engine-outputs-with-word.ps1 (git-ignore)
+tools/engine/
+  run-fixtures.cs               chạy engine qua manifest, ghi output kiểm chứng
 tools/fixtures/
   vn_legacy_tables.json         bảng mã 134 ký tự
   vietnamese_codecs.py          codec tham chiếu (self-test)
   docx_kit.py                   toolkit dựng OOXML + chuẩn hóa golden
   generate_fixtures.py          sinh lại toàn bộ (xóa *.docx cũ trong source/expected)
   validate_fixtures.py          kiểm tra tĩnh
-  verify-with-word.ps1          smoke test bằng Word thật
+  verify-with-word.ps1          smoke test 26 fixture bằng Word thật
+  verify-engine-outputs-with-word.ps1  chạy engine, so output với golden trong Word thật
 ```
 
 ```powershell
@@ -27,6 +31,7 @@ $env:PYTHONUTF8 = '1'; $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 python tools\fixtures\generate_fixtures.py
 python tools\fixtures\validate_fixtures.py
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-with-word.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-engine-outputs-with-word.ps1
 ```
 
 Yêu cầu: Python 3.12 + `python-docx`, `lxml`, `Pillow`; Word desktop (chỉ cho smoke test). Không cần .NET.

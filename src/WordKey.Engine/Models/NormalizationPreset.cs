@@ -16,7 +16,7 @@ public sealed record NormalizationPreset(string Name, string TargetFont)
 /// Manual decision for one run returned by <see cref="DocumentAnalysis.Issues"/>.
 /// Use <paramref name="KeepOriginal"/> to keep the source text and only normalize fonts,
 /// or a concrete codec (<see cref="IssueKind.Tcvn3"/>, Vni, Viscii, Viqr, Nfd,
-/// MojibakeCp1252, VnTimeH) to decode the run with that codec.
+/// MojibakeCp1252, MojibakeCp1258, VnTimeH) to decode the run with that codec.
 /// </summary>
 public sealed record CodecSelection(string PartName, int ParagraphIndex, int RunIndex, IssueKind Codec, bool KeepOriginal = false)
 {

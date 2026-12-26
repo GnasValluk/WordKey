@@ -146,6 +146,37 @@ public class CodecsTests
         Assert.False(VietnameseCodecs.TryUndoMojibakeCp1252(clean, out _));
     }
 
+    [Fact]
+    public void Cp1258_Mojibake_RoundTrips_And_Is_Distinct_From_Cp1252()
+    {
+        const string clean = "Báo cáo tổng kết công tác chuyển đổi số năm 2026";
+        const string surface = "BĂ¡o cĂ¡o tá»•ng káº¿t cĂ´ng tĂ¡c chuyá»ƒn Ä‘á»•i sá»‘ nÄƒm 2026";
+        Assert.Equal(surface, VietnameseCodecs.MojibakeFromUtf8Cp1258(clean));
+        Assert.True(VietnameseCodecs.TryUndoMojibakeCp1258(surface, out var undone));
+        Assert.Equal(clean, undone);
+
+        // Same prose under CP1252 produces the classic "Ã" surface instead.
+        var cp1252Surface = VietnameseCodecs.MojibakeFromUtf8Cp1252(clean);
+        Assert.Contains("Ã", cp1252Surface);
+        Assert.NotEqual(surface, cp1252Surface);
+        Assert.False(VietnameseCodecs.TryUndoMojibakeCp1258(cp1252Surface, out _));
+        Assert.False(VietnameseCodecs.TryUndoMojibakeCp1252(surface, out _));
+        Assert.True(VietnameseCodecs.TryUndoMojibakeCp1252(cp1252Surface, out var undone1252));
+        Assert.Equal(clean, undone1252);
+
+        // Shared subset (no C3/CC/D0/D2/D5/DD/DE/E3/EC/F0/F2/F5/FD/FE bytes): both agree.
+        const string shared = "Tiếng Việt";
+        var shared1258 = VietnameseCodecs.MojibakeFromUtf8Cp1258(shared);
+        Assert.Equal(VietnameseCodecs.MojibakeFromUtf8Cp1252(shared), shared1258);
+        Assert.True(VietnameseCodecs.TryUndoMojibakeCp1258(shared1258, out var sharedUndone));
+        Assert.Equal(shared, sharedUndone);
+
+        // Clean Vietnamese and CP1258-mojibake-unsafe characters are rejected.
+        Assert.False(VietnameseCodecs.TryUndoMojibakeCp1258("Báo cáo tổng kết", out _));
+        Assert.False(VietnameseCodecs.TryUndoMojibakeCp1258(shared, out _));
+        Assert.Throws<InvalidOperationException>(() => VietnameseCodecs.MojibakeFromUtf8Cp1258("Độc lập"));
+    }
+
     private static string ScrambleCombiningOrder(string text)
     {
         var sb = new StringBuilder();

@@ -11,6 +11,7 @@ public enum IssueKind
     Viqr,
     Nfd,
     MojibakeCp1252,
+    MojibakeCp1258,
     Ambiguous,
 }
 
