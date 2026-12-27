@@ -94,8 +94,12 @@ D-022). `.docm`/`.dotx`, recursive folders, CLI, presets and macOS/Linux remain 
   hint `Chỉ hỗ trợ .docx và .doc.`, version `1.1.0`. `LegacyDocTests` (18) +
   `LegacyDocAppTests` (7). Real Word test passes on dev machine (Word 16.0), auto-skips
   without Word. Build 0 warnings, Engine 126/126, App 52/52, `--smoke-test` exit 0.
-  v1.0.0 release remains latest until `v1.1.0` tag is pushed (release workflow reuses
-  `docs/releases/v1.1.0.md`).
+  **v1.1.0 released 2026-12-27** (tag `v1.1.0` → commit `2282fc9`; CI run `52035737226`
+  green, Release run `52035870869` success; asset `WordKey-v1.1.0-win-x64.zip` 44,094,071 bytes,
+  SHA-256 `4ad0d8862f8d902b4f60710caf7ac458d2e2e085205a92b550de2798abd9bce6`; downloaded asset
+  hash matches `.sha256` and extracted exe `--smoke-test` exit 0).
+  Known gap: published exe only smoke-tested; `.doc` flow verified via engine Word COM test and
+  headless app test with fake converter, not manual GUI interaction on the published exe.
 - **Not started:** M0.6 extra fixtures; remaining M4 items (`.docm`, recursive folder + CLI,
   other presets/fonts, macOS/Linux); `.doc` fixtures with tables/images/fields/real
   encryption/macros. Signing needs a certificate (not available).
@@ -191,8 +195,7 @@ and git-ignored; the `.docx` fixtures + `manifest.json` + `legacy-doc/*.doc` are
 
 ## Next actions (in order)
 
-1. Publish v1.1.0 (tag `v1.1.0` → release workflow uploads zip + `.sha256`, record hashes in
-   `docs/PROGRESS.md`). Then remaining M4: `.docm`/`.dotx`, recursive folders + CLI, extra
+1. Remaining M4 after v1.1.0: `.docm`/`.dotx`, recursive folders + CLI, extra
    presets/fonts, macOS/Linux. Extra M0.6 fixtures + richer `.doc` fixtures
    (chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`; `.doc` tables/images/fields/real macros/encryption).
 2. Remaining M3 gaps: code-signed installer (Velopack/MSIX) when a certificate exists, large-document/
