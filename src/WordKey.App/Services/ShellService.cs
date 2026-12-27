@@ -30,10 +30,14 @@ public sealed class ShellService : IShellService
                 AllowMultiple = true,
                 FileTypeFilter = new[]
                 {
-                    new FilePickerFileType("Tài liệu Word (*.docx)")
+                    new FilePickerFileType("Tài liệu Word (*.docx, *.doc)")
                     {
-                        Patterns = new[] { "*.docx" },
-                        MimeTypes = new[] { "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+                        Patterns = new[] { "*.docx", "*.doc" },
+                        MimeTypes = new[]
+                        {
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            "application/msword",
+                        },
                     },
                 },
             });

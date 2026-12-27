@@ -10,15 +10,19 @@ public static class ErrorMessages
         var ext = Path.GetExtension(path).ToLowerInvariant();
         return code switch
         {
-            WordKeyErrorCode.UnsupportedFormat when ext == ".doc" =>
-                ("Không hỗ trợ .doc",
-                 "Bản này chỉ hỗ trợ .docx. Lưu tệp thành .docx trong Word rồi thử lại.",
-                 false),
             WordKeyErrorCode.UnsupportedFormat when ext is ".docm" or ".dot" or ".dotm" or ".dotx" =>
                 ($"Không hỗ trợ {ext}",
-                 $"Bản này chỉ hỗ trợ .docx. Không xử lý tệp {ext}.",
+                 $"Bản này chỉ hỗ trợ .docx và .doc. Không xử lý tệp {ext}.",
                  false),
-            WordKeyErrorCode.UnsupportedFormat => ("Không hỗ trợ tệp này", "Chỉ hỗ trợ tệp .docx.", false),
+            WordKeyErrorCode.UnsupportedFormat => ("Không hỗ trợ tệp này", "Chỉ hỗ trợ tệp .docx và .doc.", false),
+            WordKeyErrorCode.ConverterUnavailable =>
+                ("Cần Microsoft Word để chuyển .doc",
+                 "Không tìm thấy Microsoft Word trên máy. Mở tệp .doc bằng Word và lưu thành .docx rồi thử lại.",
+                 false),
+            WordKeyErrorCode.ConversionFailed =>
+                ("Không chuyển được tệp .doc",
+                 "Không chuyển được tệp .doc sang .docx. Hãy mở tệp bằng Word và lưu thành .docx.",
+                 true),
             WordKeyErrorCode.EncryptedDocument => ("Tệp được mã hóa", "Tệp được mã hóa nên không xử lý được.", false),
             WordKeyErrorCode.DigitallySigned => ("Tệp có chữ ký số", "Tệp có chữ ký số nên không xử lý được.", false),
             WordKeyErrorCode.FileLocked => ("Tệp đang được mở khóa", "Tệp đang được mở. Đóng tệp trong Word rồi thử lại.", true),
@@ -40,13 +44,14 @@ public static class ErrorMessages
             return ("Không đọc được tệp", "Không đọc được tệp này.", false);
         }
 
+        var ext = Path.GetExtension(path).ToLowerInvariant();
         // A .docx path can still be rejected as unsupported (e.g. macro-enabled content saved with a
-        // .docx extension). The engine message is specific there, so prefer it over the extension copy.
-        if (we.Code == WordKeyErrorCode.UnsupportedFormat &&
-            Path.GetExtension(path).Equals(".docx", StringComparison.OrdinalIgnoreCase))
+        // .docx extension), and a .doc can carry a macro project. The engine message is specific
+        // there, so prefer it over the extension copy.
+        if (we.Code == WordKeyErrorCode.UnsupportedFormat && ext is ".docx" or ".doc")
         {
             var title = we.Message.Contains("macro", StringComparison.OrdinalIgnoreCase)
-                ? "Tệp có macro (.docm)"
+                ? ext == ".doc" ? "Tệp có macro (.doc)" : "Tệp có macro (.docm)"
                 : "Không hỗ trợ tệp này";
             return (title, we.Message, false);
         }

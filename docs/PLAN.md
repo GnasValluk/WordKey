@@ -1,6 +1,6 @@
 # Kế hoạch phát triển WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 108 test xanh, golden 13/13, CP1258, script Word output, CI); M2 hoàn tất (Avalonia 11 + MVVM, 45 test ViewModel xanh, snapshot headless 8 trạng thái, `--smoke-test` mã 0); M3 phần chính xong (v1.0.0 portable win-x64 chưa ký số, zip + SHA-256, GitHub Release, `release.yml`, test chịu lỗi, benchmark); M4 `.doc` chưa bắt đầu (ưu tiên ngay sau v1.0)**
+Cập nhật: 2026-12-27 · Trạng thái tổng: **M0 xong phần chính (còn fixture bổ sung M0.6); M1 hoàn tất (engine .NET 10 + 126 test xanh, golden 13/13, CP1258, script Word output, CI); M2 hoàn tất (Avalonia 11 + MVVM, 52 test ViewModel xanh, snapshot headless 8 trạng thái, `--smoke-test` mã 0); M3 phần chính xong (v1.0.0/v1.1.0 portable win-x64 chưa ký số, zip + SHA-256, GitHub Release, `release.yml`, test chịu lỗi, benchmark); M4 `.doc` HOÀN TẤT (v1.1.0, qua Microsoft Word COM + probe CFB/FIB) — còn `.docm`, đệ quy/CLI, preset khác, macOS/Linux**
 
 ## 1. Mục tiêu sản phẩm
 
@@ -17,7 +17,7 @@ Giá trị cốt lõi: **đúng** (không làm hỏng văn bản sạch, giữ c
 ### Trong phạm vi MVP (bản phát hành đầu tiên)
 
 - Nền tảng: **Windows 10 22H2 / 11 x64**, chạy offline.
-- Định dạng: **`.docx`** (WordprocessingML). Từ chối rõ ràng, không sửa: `.doc`, `.docm`, file mã hóa/mật khẩu, tài liệu có chữ ký số, PDF, Excel, PowerPoint.
+- Định dạng: **`.docx`** (WordprocessingML) và từ **v1.1.0** là **`.doc`** (Word 97–2003, chuyển sang `.docx` bằng Microsoft Word trên máy sau khi kiểm tra CFB/FIB; kết quả lưu `ten_Unicode.docx` cạnh bản gốc). Từ chối rõ ràng, không sửa: `.docm`, `.dot`/`.dotm`/`.dotx`, file mã hóa/mật khẩu, tài liệu có chữ ký số, tệp `.doc` chứa macro, PDF, Excel, PowerPoint.
 - Đích chuẩn hóa mặc định: **Unicode NFC + Times New Roman**; kiến trúc cho phép preset/font khác về sau.
 - Bảng mã xử lý:
   - Legacy có gợi ý font: **TCVN3/ABC** (`.VnTime`, `.VnArial`, `.VnTimeH`, …), **VNI** (`VNI-Times`, …), **VISCII** (`VISCII 1.1`, `VISCII Times`, …).
@@ -31,7 +31,7 @@ Giá trị cốt lõi: **đúng** (không làm hỏng văn bản sạch, giữ c
 
 ### Ngoài phạm vi MVP (một số thuộc M4)
 
-- `.doc` (nhị phân), `.docm`, `.dotx`, thư mục đệ quy, CLI: **M4** — trong đó **`.doc` là ưu tiên bắt buộc ngay sau bản phát hành đầu tiên**.
+- `.doc` đã xong ở v1.1.0 (M4 ưu tiên 1). Còn lại: `.docm`, `.dotx`, thư mục đệ quy, CLI (M4).
 - macOS/Linux: sau M4.
 - OCR, sửa chính tả, dịch, so sánh văn bản, chỉnh sửa nội dung.
 - Xử lý ảnh scan/PDF, email `.msg`, Excel/PowerPoint.
@@ -90,7 +90,7 @@ Hiện trạng 2026-12-26: `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/4
 | M2.3 | Phân tích tự động + chi tiết | ✅ | Phân tích tuần tự có `CancellationToken` theo item, xóa khi đang phân tích hủy; panel chi tiết: vấn đề, run/đoạn, codec, độ tin cậy, ngoại lệ |
 | M2.4 | Sửa & kết quả | ✅ | Tiến trình theo file, kết quả từng file (đã sửa/lỗi/chuẩn), CTA `Mở tệp`/`Mở thư mục` + phụ, xử lý trùng tên, bản gốc giữ nguyên |
 | M2.5 | Tương tác nâng cao | ✅ | Chọn codec thủ công cho từng run (kể cả khi độ tin cậy thấp), opt-in ghi đè ngoại lệ (mặc định tắt), kéo thả file/thư mục, phím tắt, ghi nhớ cửa sổ |
-| M2.6 | Trạng thái lỗi & biên | ✅ | File bị khóa/đang mở, `.doc/.docm/...` thành hàng lỗi, `.pdf`/`.txt` bỏ qua + hint 3 giây, hủy giữa chừng, lỗi một file không chặn file khác, copy ngắn gọn |
+| M2.6 | Trạng thái lỗi & biên | ✅ | File bị khóa/đang mở, `.docm/.dot/.dotm/.dotx` thành hàng lỗi, `.pdf`/`.txt` bỏ qua + hint 3 giây, hủy giữa chừng, lỗi một file không chặn file khác, copy ngắn gọn. (Từ v1.1.0: `.doc` được xử lý, không còn là hàng lỗi; `.doc` có macro hoặc máy thiếu Word thành hàng lỗi có lý do.) |
 | M2.7 | Đa ngôn ngữ (chuẩn bị) | 🟡 Một phần | Nhãn codec + copy lỗi tập trung (`CodecCatalog`, `ErrorMessages`); copy còn lại nằm trực tiếp trong XAML; chưa có `resx`/JSON — đủ cho MVP tiếng Việt |
 
 **Tiêu chí nghiệm thu M2:** quy trình "thả → xem → một click → mở file" mượt, không nhấp nháy/không chặn UI; không có dialog thừa; UI đúng thương hiệu; test thủ công với 13 fixture và vài file Word thật do người dùng cung cấp sau này.
@@ -106,7 +106,7 @@ Hiện trạng 2026-12-26: `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/4
 | M3.4 | Đóng gói & ký số | 🟡 | Publish self-contained single-file win-x64 (47.3 MB) + zip (41.9 MB) + SHA-256 + `--smoke-test` trên bản publish; **chưa ký số**, chưa có installer/MSIX/Velopack/auto-update (cần chứng chỉ) |
 | M3.5 | Thử nghiệm Word thật | 🟡 | Word 16.0 mở sạch 26/26 fixture + 12/12 output engine, thống kê trùng golden; chưa kiểm tra trực quan/in ấn/Word 2016/2019 |
 | M3.6 | Tài liệu người dùng | ✅ | Phím tắt + giới thiệu trong app, README, `CHANGELOG.md`, `docs/releases/v1.0.0.md`, `README.txt` trong zip; chưa có trang giới thiệu riêng |
-| M3.7 | Phát hành v1.0 | ✅ | GitHub Release `v1.0.0` kèm zip + `.sha256`; workflow `release.yml` tái lập từ tag |
+| M3.7 | Phát hành v1.0 | ✅ | GitHub Release `v1.0.0` kèm zip + `.sha256`; workflow `release.yml` tái lập từ tag; `v1.1.0` (M4 `.doc`) phát hành qua cùng quy trình |
 
 **Tiêu chí nghiệm thu M3:** bản cài chạy trên máy sạch Windows 10 22H2/11; không lỗi blocker/major; thời gian xử lý file điển hình ở mức chấp nhận được; đã ký số.
 
@@ -115,15 +115,16 @@ Hiện trạng 2026-12-26: `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/4
 ### M4 — Ngay sau phát hành đầu tiên (bắt buộc, theo thứ tự)
 
 > **`.doc` (Word 97–2003 nhị phân) PHẢI được triển khai ngay sau bản phát hành đầu tiên.** Đây là ưu tiên số 1 của M4, không chờ gom chung với các hạng mục khác. Lý do: người dùng Việt Nam còn nhiều tài liệu `.doc` cũ dùng font TCVN3/VNI.
+> **Trạng thái 2026-12-27:** ưu tiên 1 (`.doc`) đã xong và phát hành **v1.1.0** (D-022): engine kiểm tra CFB/FIB, chuyển `.doc` → `.docx` tạm bằng Microsoft Word COM (ẩn, chỉ đọc), chạy cùng pipeline, lưu `ten_Unicode.docx` cạnh bản gốc; UI nhận `.doc`; 3 fixture `.doc` tổng hợp; 126 test engine + 52 test app. Các ưu tiên 2–6 còn lại.
 
-| Ưu tiên | Hạng mục | Ghi chú kỹ thuật dự kiến |
-|---|---|---|
-| 1 | **`.doc`** | Đọc/ghi nhị phân OLE/CFB, ưu tiên thư viện thuần .NET chạy offline (ví dụ NPOI — **cần đánh giá giấy phép, độ chính xác round-trip và khả năng giữ định dạng**; hoặc dùng Word COM/LibreOffice khi máy có sẵn). Giữ định dạng, bảng, ảnh, field ở mức tốt nhất có thể; nếu không đảm bảo round-trip an toàn → chuyển sang `.docx` đã sửa kèm thông báo, hoặc chỉ sửa khi an toàn |
-| 2 | `.docm` | Như `.docx` nhưng giữ `vbaProject.bin`; cảnh báo bảo mật, không chạy macro |
-| 3 | Thư mục đệ quy + CLI | `wordkey fix <path> --recursive --preset unicode-tnr` cho tự động hóa/tích hợp |
-| 4 | Preset/font khác | Ví dụ "Unicode · Arial", "Unicode · giữ font hiện tại", preset do người dùng định nghĩa |
-| 5 | macOS / Linux | Avalonia đa nền tảng; kiểm tra font/metrics; bỏ COM, dùng LibreOffice headless hoặc kiểm chứng nội bộ |
-| 6 | Fixture bổ sung | Ảnh chụp/trích xuất từ tài liệu thật (khi có, có sự đồng ý), chart, SmartArt, glossary |
+| Ưu tiên | Hạng mục | Trạng thái | Ghi chú kỹ thuật |
+|---|---|---|---|
+| 1 | **`.doc`** | ✅ **Xong (v1.1.0)** | Chọn phương án **chuyển đổi có kiểm soát sang `.docx` qua Microsoft Word COM** (không đọc/ghi nhị phân trực tiếp): `LegacyDocProbe` kiểm tra CFB/FIB, từ chối `.doc` không phải Word/hỏng/mã hóa/macro trước khi chuyển; `ILegacyDocConverter` + `WordComDocConverter`; kết quả `ten_Unicode.docx` cạnh `.doc`, cảnh báo chuyển đổi trong `Warnings`; UI báo lỗi rõ khi máy thiếu Word. Hạn chế: cần Microsoft Word trên máy; chưa có converter thay thế |
+| 2 | `.docm` | ⬜ Chưa làm | Như `.docx` nhưng giữ `vbaProject.bin`; cảnh báo bảo mật, không chạy macro |
+| 3 | Thư mục đệ quy + CLI | ⬜ Chưa làm | `wordkey fix <path> --recursive --preset unicode-tnr` cho tự động hóa/tích hợp |
+| 4 | Preset/font khác | ⬜ Chưa làm | Ví dụ "Unicode · Arial", "Unicode · giữ font hiện tại", preset do người dùng định nghĩa |
+| 5 | macOS / Linux | ⬜ Chưa làm | Avalonia đa nền tảng; kiểm tra font/metrics; bỏ COM, dùng LibreOffice headless hoặc kiểm chứng nội bộ |
+| 6 | Fixture bổ sung | 🟡 Một phần | Đã có 3 fixture `.doc` tổng hợp (01/05/12); còn `.doc` bảng/ảnh/field, `.doc` mã hóa/macro thật, chart, SmartArt, glossary, tài liệu thật (khi có, có sự đồng ý) |
 
 ## 4. Rủi ro & giảm thiểu
 

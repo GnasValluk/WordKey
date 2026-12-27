@@ -90,6 +90,8 @@ internal sealed class TempWorkspace : IDisposable
 
     public string Directory { get; }
 
+    public string PathFor(string name) => Path.Combine(Directory, name);
+
     public string CopyFixture(ManifestFixture fixture)
     {
         var target = Path.Combine(Directory, Path.GetFileName(fixture.SourcePath));

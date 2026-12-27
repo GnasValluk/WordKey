@@ -1,6 +1,6 @@
 # Bộ fixture tổng hợp
 
-Cập nhật: 2026-12-26 · **13 fixture** (26 file `.docx`) · validator **13/13 PASS** · Word COM **26/26 PASS** (Word 16.0)
+Cập nhật: 2026-12-27 · **13 fixture `.docx`** (26 file) + **3 fixture `.doc`** (3 file, sinh bằng Word COM) · validator **13/13 PASS** · Word COM **26/26 PASS** (Word 16.0)
 
 > Không có file mẫu thật của người dùng. Toàn bộ fixture được sinh tổng hợp, cố ý chứa lỗi font/bảng mã; mỗi fixture có một file **source** (đầu vào lỗi) và một file **expected** (đầu ra vàng: Unicode NFC + Times New Roman, giữ ngoại lệ).
 
@@ -11,6 +11,7 @@ fixtures/
   manifest.json                 nguồn sự thật (mô tả, kỳ vọng, hash SHA-256)
   source/<id>.docx              13 file đầu vào
   expected/<id>.docx            13 file vàng
+  legacy-doc/<id>.doc           3 file Word 97–2003 đầu vào (tổng hợp, sinh bằng Word COM)
   validation-report.json        sinh bởi validate_fixtures.py (git-ignore)
   word-open-report.json         sinh bởi verify-with-word.ps1 (git-ignore)
   engine-word-report.json       sinh bởi verify-engine-outputs-with-word.ps1 (git-ignore)
@@ -24,6 +25,8 @@ tools/fixtures/
   validate_fixtures.py          kiểm tra tĩnh
   verify-with-word.ps1          smoke test 26 fixture bằng Word thật
   verify-engine-outputs-with-word.ps1  chạy engine, so output với golden trong Word thật
+  make_doc_fixtures.ps1         sinh lại fixtures/legacy-doc/*.doc bằng Word COM (Windows + Word)
+  make_doc_fixtures/            tool C# (.NET 10, BuiltInComInteropSupport) được wrapper gọi
 ```
 
 ```powershell
@@ -32,6 +35,7 @@ python tools\fixtures\generate_fixtures.py
 python tools\fixtures\validate_fixtures.py
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-with-word.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\verify-engine-outputs-with-word.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fixtures\make_doc_fixtures.ps1   # cần Windows + Microsoft Word
 ```
 
 Yêu cầu: Python 3.12 + `python-docx`, `lxml`, `Pillow`; Word desktop (chỉ cho smoke test). Không cần .NET.
@@ -176,7 +180,8 @@ Yêu cầu: Python 3.12 + `python-docx`, `lxml`, `Pillow`; Word desktop (chỉ c
 - **VISCII C0/C1** (`_xHHHH_` escape), **CP1258**, mojibake có byte CP1252 không định nghĩa.
 - **Bảng lồng nhau**, bảng có style riêng đặt font, numbering có `lvlOverride`.
 - **StylesWithEffects.xml đặc thù** (symbol/numbering trong part này): part đã có trong mọi template và được chuẩn hóa/audit như `styles.xml`, nhưng chưa có fixture riêng kiểm tra hành vi giữ symbol. Embedded font, `fontTable.xml`.
-- **Trường hợp từ chối**: `.doc`, `.docm`, `.dotx`, file mã hóa, có chữ ký số, ZIP hỏng, file quá lớn.
+- **Trường hợp từ chối**: `.docm`, `.dot/.dotx/.dotm`, file mã hóa, có chữ ký số, ZIP hỏng, file quá lớn.
+- **`.doc` nâng cao**: 3 fixture `.doc` hiện chỉ có văn bản (TCVN3/VnTimeH, NFD, tiếng Anh trong font legacy); chưa có `.doc` chứa bảng, ảnh, header/footer, footnote, field, tracked changes, công thức; chưa có fixture `.doc` mã hóa/macro/hỏng thật (chỉ CFB dựng tay trong `LegacyDocTests`).
 - **File Word thật** do người dùng/Word tạo (rsid, `w14`, customXml phức tạp, comment threaded).
 - **Đa ngôn ngữ/Unicode ngoài tiếng Việt** trộn trong tài liệu.
 
@@ -244,3 +249,16 @@ Kết quả hiện tại: **13/13 PASS**. Source non-TNR counts (ví dụ): 01 =
 - `GoldenFixtureTests`: mỗi fixture được copy sang thư mục tạm, chạy `AnalyzeAsync` + `FixAsync`, rồi so với golden theo đúng các tiêu chí §9: tập/thứ tự entry ZIP, text từng part (`w:t`, `w:delText`, `a:t`), chữ ký khai báo font trong part engine xử lý, part ngoài phạm vi + part bảo toàn byte-for-byte, `expect_contains`/`not_contains`, NFC, audit font (fixture 10: `Cambria Math (48)`, `Wingdings (6)`, `Symbol (2)`), fingerprint cấu trúc (`instrText`, `fldSimple/@instr`, bookmark, metadata tracked changes, `delText`, `w:sym`), nguồn không đổi, không còn file tạm, chạy lần 2 no-op. Fixture 13 không tạo file output.
 - Đối chiếu bổ sung ngoài xUnit (script tạm): 13/13 output khớp golden ở text + khai báo font + part rewrite (engine chỉ ghi đúng các part golden thay đổi); 12/12 output (fixture 01–12) mở sạch trong Word 16.0 qua COM, thống kê Word (pages/chars/tables/fields/revisions/…) trùng golden expected.
 - Giới hạn: output được kiểm chứng bằng test nội bộ + Word COM, **chưa** có script Word cố định trong repo cho output engine (script hiện chỉ quét 26 fixture source/expected); chưa đối chiếu byte-for-byte XML (golden là ngữ nghĩa); chưa có fixture thật của người dùng.
+
+## 10. Fixture `.doc` (Word 97–2003) — M4
+
+| File | Nguồn `.docx` | Nội dung | Kỳ vọng khi sửa |
+|---|---|---|---|
+| `fixtures/legacy-doc/01_tcvn3_vntime.doc` | `01_tcvn3_vntime` | TCVN3/ABC (`.VnTime`, `.VnArial`, heading `.VnTimeH`) + font hỗn hợp | 6 run sửa (`Tcvn3` + `VnTimeH`), output `01_tcvn3_vntime_Unicode.docx`, phân tích lại sạch |
+| `fixtures/legacy-doc/05_unicode_nfd.doc` | `05_unicode_nfd` | Unicode NFD/sai thứ tự dấu trên nhiều font | chuẩn hóa NFC, output `05_unicode_nfd_Unicode.docx`, phân tích lại sạch |
+| `fixtures/legacy-doc/12_english_in_legacy_fonts.doc` | `12_english_in_legacy_fonts` | Tiếng Anh/ASCII trong font legacy (chống false-positive) | không giải mã nội dung, chỉ đổi font, output `12_english_in_legacy_fonts_Unicode.docx` |
+
+- **Sinh tổng hợp:** `tools/fixtures/make_doc_fixtures.ps1` (Windows + Microsoft Word) chạy `dotnet run --project tools\fixtures\make_doc_fixtures -- <ids>`; tool mở `fixtures/source/<id>.docx` read-only ẩn rồi `SaveAs2(..., wdFormatDocument97=0)`. File `.doc` là nhị phân CFB/OLE, đã đánh dấu `*.doc binary` trong `.gitattributes`; không sửa tay.
+- **Vì sao không có file expected `.docx`:** kết quả chuyển đổi `.doc` → `.docx` phụ thuộc phiên bản Microsoft Word (theme/style Word tự thêm), nên không thể có golden `.docx` cố định. Test kiểm chứng theo hành vi: `LegacyDocTests` (probe CFB/FIB, pipeline với converter giả, test Word thật tự bỏ qua nếu máy không có Word) + `LegacyDocAppTests` (UI với converter giả) + kiểm tra thủ công trên máy dev (Word 16.0: 3/3 fixture sửa được, output phân tích lại sạch, chạy lần 2 no-op). Validator Python `validate_fixtures.py` chỉ áp dụng cho 13 cặp `.docx`.
+- **Chưa có fixture `.doc`** cho: ảnh, bảng, field, tracked changes, textbox, công thức, header/footer; `.doc` mã hóa/macro/hỏng thật (các ca này được test bằng CFB dựng tay trong `LegacyDocTests`).
+- **Không đưa vào CI Linux:** các test cần Word thật tự bỏ qua khi `WordComDocConverter.IsAvailable == false` (Linux CI); test dùng converter giả chạy ở mọi nền tảng.

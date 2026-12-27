@@ -53,10 +53,33 @@ public class CodecCatalogTests
     [Fact]
     public void ErrorMessages_Cover_Key_Codes()
     {
-        var doc = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.UnsupportedFormat, @"C:\tmp\BaoCao.doc");
-        Assert.Equal("Không hỗ trợ .doc", doc.Title);
-        Assert.Equal("Bản này chỉ hỗ trợ .docx. Lưu tệp thành .docx trong Word rồi thử lại.", doc.Detail);
+        var doc = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.UnsupportedFormat, @"C:\tmp\BaoCao.docm");
+        Assert.Equal("Không hỗ trợ .docm", doc.Title);
+        Assert.Equal("Bản này chỉ hỗ trợ .docx và .doc. Không xử lý tệp .docm.", doc.Detail);
         Assert.False(doc.Retryable);
+
+        var generic = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.UnsupportedFormat, @"C:\tmp\a.bin");
+        Assert.Equal("Không hỗ trợ tệp này", generic.Title);
+        Assert.Equal("Chỉ hỗ trợ tệp .docx và .doc.", generic.Detail);
+        Assert.False(generic.Retryable);
+
+        var noWord = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.ConverterUnavailable, @"C:\tmp\a.doc");
+        Assert.Equal("Cần Microsoft Word để chuyển .doc", noWord.Title);
+        Assert.False(noWord.Retryable);
+
+        var convertFailed = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.ConversionFailed, @"C:\tmp\a.doc");
+        Assert.Equal("Không chuyển được tệp .doc", convertFailed.Title);
+        Assert.True(convertFailed.Retryable);
+
+        var legacyMacro = ErrorMessages.Describe(
+            new WordKey.Engine.WordKeyException(
+                WordKey.Engine.WordKeyErrorCode.UnsupportedFormat,
+                "Tệp có macro (.doc). Lưu tệp không có macro thành .docx trong Word rồi thử lại.",
+                @"C:\tmp\a.doc"),
+            @"C:\tmp\a.doc");
+        Assert.Equal("Tệp có macro (.doc)", legacyMacro.Title);
+        Assert.Contains("macro", legacyMacro.Detail);
+        Assert.False(legacyMacro.Retryable);
 
         var locked = ErrorMessages.Describe(WordKey.Engine.WordKeyErrorCode.FileLocked, @"C:\tmp\a.docx");
         Assert.Equal("Tệp đang được mở khóa", locked.Title);

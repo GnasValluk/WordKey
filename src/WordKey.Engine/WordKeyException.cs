@@ -15,6 +15,10 @@ public enum WordKeyErrorCode
     TooLarge,
     VerificationFailed,
     IoError,
+    /// <summary>A .doc file was given but no legacy converter (Microsoft Word) is available.</summary>
+    ConverterUnavailable,
+    /// <summary>The legacy converter failed to turn the .doc file into .docx.</summary>
+    ConversionFailed,
 }
 
 /// <summary>Domain exception for intake / fix / verification failures.</summary>

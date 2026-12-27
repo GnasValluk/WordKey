@@ -54,7 +54,8 @@ public sealed record DocumentAnalysis(
     IReadOnlyList<ExceptionSummary> Exceptions,
     IReadOnlyList<string> SourceFonts,
     int AffectedParagraphCount,
-    int FontDeclarationsToChange)
+    int FontDeclarationsToChange,
+    bool ConvertedFromLegacy = false)
 {
     /// <summary>True when no text fix and no font declaration change is needed.</summary>
     public bool IsClean => !NeedsFix && !RequiresReview;
@@ -73,4 +74,5 @@ public sealed record FixResult(
     int FontDeclarationsChanged,
     IReadOnlyList<ExceptionSummary> ExceptionsPreserved,
     IReadOnlyList<string> Warnings,
-    int RunsLeftForReview = 0);
+    int RunsLeftForReview = 0,
+    bool ConvertedFromLegacy = false);

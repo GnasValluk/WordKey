@@ -88,7 +88,7 @@
               <TextBlock Text="hoặc" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <Button Classes="link" Content="Chọn tệp" FontSize="14" Click="OnChooseFilesClick" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock Text=".docx · xử lý ngoại tuyến, không ghi đè bản gốc" FontSize="12"
+            <TextBlock Text=".docx, .doc · xử lý ngoại tuyến, không ghi đè bản gốc" FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0" />
           </StackPanel>
         </Border>
@@ -259,6 +259,11 @@
                   <TextBlock Classes="sectionLabel" Text="KẾT QUẢ SẼ ÁP DỤNG" />
                   <TextBlock Text="Unicode NFC · Times New Roman" FontSize="13" />
                 </StackPanel>
+
+                <Border Background="{DynamicResource BrandTintBrush}" CornerRadius="8" Padding="10,8"
+                        IsVisible="{Binding SelectedFile.ShowLegacyConversionNote}">
+                  <TextBlock Text="{Binding SelectedFile.LegacyConversionNote}" FontSize="12" TextWrapping="Wrap" />
+                </Border>
 
                 <StackPanel Spacing="6" IsVisible="{Binding SelectedFile.HasIssueGroups}">
                   <TextBlock Classes="sectionLabel" Text="VẤN ĐỀ" />
@@ -464,7 +469,7 @@
                 <Border Grid.Row="6" Grid.Column="0" Classes="keycap" Margin="0,0,12,8"><TextBlock Text="F1" FontSize="12" /></Border>
                 <TextBlock Grid.Row="6" Grid.Column="1" Text="Bảng phím tắt" FontSize="13" VerticalAlignment="Center" Margin="0,0,0,8" />
                 <Border Grid.Row="7" Grid.Column="0" Classes="keycap" Margin="0,0,12,0"><TextBlock Text="Kéo thả" FontSize="12" /></Border>
-                <TextBlock Grid.Row="7" Grid.Column="1" Text="Thả tệp hoặc thư mục .docx vào cửa sổ" FontSize="13" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="7" Grid.Column="1" Text="Thả tệp hoặc thư mục .docx, .doc vào cửa sổ" FontSize="13" VerticalAlignment="Center" />
               </Grid>
               <Button Classes="secondary" Content="Đóng" HorizontalAlignment="Right" Command="{Binding CloseOverlaysCommand}" />
             </StackPanel>
@@ -475,12 +480,14 @@
                 <Image Source="avares://WordKey/Assets/logo-256.png" Width="44" Height="44" VerticalAlignment="Center" />
                 <StackPanel VerticalAlignment="Center" Spacing="2">
                   <TextBlock Text="WordKey" FontSize="18" FontWeight="SemiBold" />
-                  <TextBlock Text="Phiên bản 1.0.0" Classes="secondary" />
+                  <TextBlock Text="{Binding AppVersionText}" Classes="secondary" />
                 </StackPanel>
               </StackPanel>
-              <TextBlock Text="Chuẩn hóa font và bảng mã tiếng Việt cho tài liệu Word (.docx)." FontSize="13" TextWrapping="Wrap" />
+              <TextBlock Text="Chuẩn hóa font và bảng mã tiếng Việt cho tài liệu Word (.docx, .doc)." FontSize="13" TextWrapping="Wrap" />
               <TextBlock Classes="meta" FontSize="13" TextWrapping="Wrap"
                          Text="Định dạng đích: Unicode NFC · Times New Roman. Bản gốc luôn được giữ nguyên; kết quả được lưu thành tên_Unicode.docx." />
+              <TextBlock Classes="meta" FontSize="13" TextWrapping="Wrap"
+                         Text="Tệp .doc được chuyển sang .docx bằng Microsoft Word trên máy (nếu có) trước khi xử lý." />
               <TextBlock Classes="meta" FontSize="13" TextWrapping="Wrap"
                          Text="Công thức (Cambria Math) và ký hiệu (Wingdings, Symbol…) được giữ nguyên mặc định. Mọi xử lý diễn ra ngoại tuyến trên máy." />
               <Button Classes="secondary" Content="Đóng" HorizontalAlignment="Right" Command="{Binding CloseOverlaysCommand}" />

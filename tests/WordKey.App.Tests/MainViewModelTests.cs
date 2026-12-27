@@ -170,6 +170,7 @@ public class MainViewModelTests
     public async Task Unsupported_Word_Extensions_Create_Error_Rows_And_Other_Files_Show_Hint()
     {
         using var ws = new TempWorkspace();
+        var docx = ws.CopyFixture("13_already_clean", "BaoCao.docx");
         var doc = ws.PathFor("BaoCao.doc");
         var docm = ws.PathFor("Macro.docm");
         var pdf = ws.PathFor("scan.pdf");
@@ -180,28 +181,31 @@ public class MainViewModelTests
         File.WriteAllBytes(txt, new byte[] { 1, 2, 3 });
         var (vm, _, _) = TestHelpers.CreateViewModel();
 
-        await vm.AddPathsAsync(new[] { doc, pdf, docm, txt });
+        await vm.AddPathsAsync(new[] { docx, pdf, doc, docm, txt });
 
-        Assert.Equal(2, vm.Files.Count);
-        var docItem = vm.Files[0];
+        Assert.Equal(3, vm.Files.Count);
+        Assert.Equal(FileItemState.Clean, vm.Files[0].State);
+        Assert.Equal("BaoCao.docx", vm.Files[0].FileName);
+
+        // A .doc is accepted for analysis; junk bytes fail the CFB/FIB probe (no Word conversion attempted).
+        var docItem = vm.Files[1];
         Assert.Equal(FileItemState.Error, docItem.State);
         Assert.True(docItem.IsError);
-        Assert.Equal("Không hỗ trợ .doc", docItem.ErrorTitle);
-        Assert.Equal("Bản này chỉ hỗ trợ .docx. Lưu tệp thành .docx trong Word rồi thử lại.", docItem.ErrorDetail);
+        Assert.Equal("Không đọc được tệp", docItem.ErrorTitle);
+        Assert.Equal("Không đọc được tệp này.", docItem.ErrorDetail);
         Assert.False(docItem.IsRetryable);
-        Assert.Equal("Không hỗ trợ .doc", docItem.Subline);
         Assert.False(docItem.HasBadge);
         Assert.False(docItem.ShowPlanSections);
 
-        var docmItem = vm.Files[1];
+        var docmItem = vm.Files[2];
         Assert.Equal(FileItemState.Error, docmItem.State);
         Assert.Equal("Không hỗ trợ .docm", docmItem.ErrorTitle);
-        Assert.Equal("Bản này chỉ hỗ trợ .docx. Không xử lý tệp .docm.", docmItem.ErrorDetail);
+        Assert.Equal("Bản này chỉ hỗ trợ .docx và .doc. Không xử lý tệp .docm.", docmItem.ErrorDetail);
         Assert.False(docmItem.IsRetryable);
 
-        Assert.Equal("Chỉ hỗ trợ .docx.", vm.HintText);
+        Assert.Equal("Chỉ hỗ trợ .docx và .doc.", vm.HintText);
         Assert.True(vm.IsHintVisible);
-        Assert.Equal("2 tệp · 2 lỗi", vm.SummaryText);
+        Assert.Equal("3 tệp · 2 lỗi", vm.SummaryText);
         Assert.Equal(PrimaryActionMode.Disabled, vm.PrimaryMode);
         Assert.Equal("Sửa 0 tệp", vm.PrimaryLabel);
         Assert.False(vm.PrimaryCommand.CanExecute(null));
@@ -223,7 +227,7 @@ public class MainViewModelTests
         await vm.AddPathsAsync(new[] { pdf });
         Assert.Empty(vm.Files);
         Assert.True(vm.IsHintVisible);
-        Assert.Equal("Chỉ hỗ trợ .docx.", vm.HintText);
+        Assert.Equal("Chỉ hỗ trợ .docx và .doc.", vm.HintText);
 
         await TestHelpers.WaitUntilAsync(() => !vm.IsHintVisible, timeoutMs: 4500);
         Assert.False(vm.IsHintVisible);
@@ -247,7 +251,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public async Task Folder_Drop_Adds_Top_Level_Docx_Only_Non_Recursive()
+    public async Task Folder_Drop_Adds_Top_Level_Word_Files_Only_Non_Recursive()
     {
         using var ws = new TempWorkspace();
         ws.CopyFixture("13_already_clean", "top.docx");
@@ -261,12 +265,15 @@ public class MainViewModelTests
 
         await vm.AddPathsAsync(new[] { ws.Directory });
 
-        var item = Assert.Single(vm.Files);
-        Assert.Equal("top.docx", item.FileName);
-        Assert.Equal(FileItemState.Clean, item.State);
+        Assert.Equal(2, vm.Files.Count);
+        var top = vm.Files[0];
+        Assert.Equal("legacy.doc", top.FileName);
+        Assert.Equal(FileItemState.Error, top.State);
+        var docx = vm.Files[1];
+        Assert.Equal("top.docx", docx.FileName);
+        Assert.Equal(FileItemState.Clean, docx.State);
         Assert.DoesNotContain(vm.Files, f => f.FileName == "nested.docx");
-        Assert.DoesNotContain(vm.Files, f => f.FileName == "legacy.doc");
-        Assert.Single(engine.AnalyzeCalls);
+        Assert.Equal(2, engine.AnalyzeCalls.Count);
     }
 
     [Fact]

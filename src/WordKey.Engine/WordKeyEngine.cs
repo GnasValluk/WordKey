@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using WordKey.Engine.Codecs;
 using WordKey.Engine.Detection;
 using WordKey.Engine.Intake;
+using WordKey.Engine.Legacy;
 using WordKey.Engine.Models;
 using WordKey.Engine.Ooxml;
 using WordKey.Engine.Verification;
@@ -13,9 +14,24 @@ namespace WordKey.Engine;
 /// output is written to a temp file next to the source, verified, then published as
 /// <c>ten_Unicode.docx</c> (collisions become <c>ten_Unicode (2).docx</c>, …).
 /// Clean documents are reported as unchanged and no copy is written.
+/// Legacy Word 97–2003 <c>.doc</c> files are converted to a temporary <c>.docx</c> through an
+/// <see cref="ILegacyDocConverter"/> (Microsoft Word by default), processed identically and
+/// published as <c>ten_Unicode.docx</c> next to the original <c>.doc</c>.
 /// </summary>
 public sealed class WordKeyEngine : IWordKeyEngine
 {
+    private readonly ILegacyDocConverter _legacyDocConverter;
+
+    public WordKeyEngine()
+        : this(new WordComDocConverter())
+    {
+    }
+
+    public WordKeyEngine(ILegacyDocConverter? legacyDocConverter)
+    {
+        _legacyDocConverter = legacyDocConverter ?? new WordComDocConverter();
+    }
+
     public Task<DocumentAnalysis> AnalyzeAsync(string path, FixOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new FixOptions();
@@ -30,11 +46,12 @@ public sealed class WordKeyEngine : IWordKeyEngine
         return Task.Run(() => FixCore(path, options, cancellationToken), cancellationToken);
     }
 
-    private static DocumentAnalysis AnalyzeCore(string path, FixOptions options, CancellationToken cancellationToken)
+    private DocumentAnalysis AnalyzeCore(string path, FixOptions options, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var package = DocumentIntake.Open(path);
-        var fullPath = Path.GetFullPath(path);
+        using var source = DocxSource.Open(path, _legacyDocConverter, cancellationToken);
+        var package = OpenPackage(source);
+        var fullPath = source.OriginalPath;
         var workspace = DocxWorkspace.Load(package, fullPath);
 
         var exceptions = options.OverrideExceptions
@@ -55,14 +72,16 @@ public sealed class WordKeyEngine : IWordKeyEngine
             exceptions,
             stats.SourceFonts,
             affectedParagraphs,
-            stats.DeclarationsChanged);
+            stats.DeclarationsChanged,
+            source.ConvertedFromDoc);
     }
 
-    private static FixResult FixCore(string path, FixOptions options, CancellationToken cancellationToken)
+    private FixResult FixCore(string path, FixOptions options, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var package = DocumentIntake.Open(path);
-        var fullPath = Path.GetFullPath(path);
+        using var source = DocxSource.Open(path, _legacyDocConverter, cancellationToken);
+        var package = OpenPackage(source);
+        var fullPath = source.OriginalPath;
         var workspace = DocxWorkspace.Load(package, fullPath);
         var targetFont = options.Preset.TargetFont;
 
@@ -80,6 +99,10 @@ public sealed class WordKeyEngine : IWordKeyEngine
         // flagged by verification, even if the detector would still consider them odd.
         var skippedKeys = new HashSet<string>(selections.Keys, StringComparer.Ordinal);
         var warnings = new List<string>();
+        if (source.ConvertedFromDoc)
+        {
+            warnings.Add($"Tệp .doc đã được chuyển sang .docx bằng {_legacyDocConverter.DisplayName}.");
+        }
         var runsFixed = 0;
         var runsLeftForReview = 0;
 
@@ -154,7 +177,7 @@ public sealed class WordKeyEngine : IWordKeyEngine
         if (workspace.DirtyParts.Count == 0)
         {
             // Clean file (or only runs left for review): no redundant copy (D-014).
-            return new FixResult(fullPath, null, false, 0, stats.DeclarationsChanged, exceptions, warnings, runsLeftForReview);
+            return new FixResult(fullPath, null, false, 0, stats.DeclarationsChanged, exceptions, warnings, runsLeftForReview, source.ConvertedFromDoc);
         }
 
         // 3. Serialize only dirty parts; untouched entries stay byte-identical.
@@ -189,7 +212,7 @@ public sealed class WordKeyEngine : IWordKeyEngine
 
             var report = OutputVerifier.Verify(
                 tempPath,
-                fullPath,
+                source.DocxPath,
                 package,
                 replacements,
                 targetFont,
@@ -215,7 +238,8 @@ public sealed class WordKeyEngine : IWordKeyEngine
                 stats.DeclarationsChanged,
                 exceptions,
                 warnings,
-                runsLeftForReview);
+                runsLeftForReview,
+                source.ConvertedFromDoc);
         }
         finally
         {
@@ -234,6 +258,24 @@ public sealed class WordKeyEngine : IWordKeyEngine
                     // Best-effort cleanup of the temp file.
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Opens the .docx package for a resolved source. Intake errors for a converted .doc are
+    /// reported against the original .doc path, never the internal temporary .docx path.
+    /// </summary>
+    private static DocxPackage OpenPackage(DocxSource source)
+    {
+        try
+        {
+            return DocumentIntake.Open(source.DocxPath);
+        }
+        catch (WordKeyException ex) when (
+            source.ConvertedFromDoc &&
+            !string.Equals(ex.FilePath, source.OriginalPath, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new WordKeyException(ex.Code, ex.Message, source.OriginalPath, ex);
         }
     }
 
@@ -345,6 +387,121 @@ public sealed class WordKeyEngine : IWordKeyEngine
         }
 
         throw new WordKeyException(WordKeyErrorCode.IoError, "Không tìm được tên tệp kết quả phù hợp.", sourcePath);
+    }
+
+    /// <summary>
+    /// Resolves the input path to a readable <c>.docx</c>: plain <c>.docx</c> paths are used as-is,
+    /// <c>.doc</c> paths are validated and converted into a private temp folder that is deleted on dispose.
+    /// </summary>
+    private sealed class DocxSource : IDisposable
+    {
+        private string? _tempDirectory;
+
+        private DocxSource(string originalPath, string docxPath, bool convertedFromDoc, string? tempDirectory)
+        {
+            OriginalPath = originalPath;
+            DocxPath = docxPath;
+            ConvertedFromDoc = convertedFromDoc;
+            _tempDirectory = tempDirectory;
+        }
+
+        public string OriginalPath { get; }
+
+        public string DocxPath { get; }
+
+        public bool ConvertedFromDoc { get; }
+
+        public static DocxSource Open(string path, ILegacyDocConverter converter, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                throw new WordKeyException(WordKeyErrorCode.FileNotFound, "Không tìm thấy tệp.");
+            }
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(path);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                throw new WordKeyException(WordKeyErrorCode.FileNotFound, "Đường dẫn tệp không hợp lệ.", path, ex);
+            }
+
+            if (!Path.GetExtension(fullPath).Equals(".doc", StringComparison.OrdinalIgnoreCase))
+            {
+                return new DocxSource(fullPath, fullPath, false, null);
+            }
+
+            LegacyDocProbe.Validate(fullPath);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!converter.IsAvailable)
+            {
+                throw new WordKeyException(
+                    WordKeyErrorCode.ConverterUnavailable,
+                    "Cần Microsoft Word để chuyển tệp .doc sang .docx. Hoặc mở tệp bằng Word và lưu thành .docx.",
+                    fullPath);
+            }
+
+            var tempDirectory = Path.Combine(Path.GetTempPath(), "WordKey", "convert", Guid.NewGuid().ToString("N"));
+            var convertedPath = Path.Combine(tempDirectory, "converted.docx");
+            try
+            {
+                Directory.CreateDirectory(tempDirectory);
+                converter.ConvertToDocx(fullPath, convertedPath, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!File.Exists(convertedPath) || new FileInfo(convertedPath).Length == 0)
+                {
+                    throw new InvalidOperationException("The converter did not produce a .docx file.");
+                }
+                return new DocxSource(fullPath, convertedPath, true, tempDirectory);
+            }
+            catch (OperationCanceledException)
+            {
+                TryDeleteDirectory(tempDirectory);
+                throw;
+            }
+            catch (WordKeyException)
+            {
+                TryDeleteDirectory(tempDirectory);
+                throw;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                TryDeleteDirectory(tempDirectory);
+                throw new WordKeyException(
+                    WordKeyErrorCode.ConversionFailed,
+                    "Không chuyển được tệp .doc sang .docx. Hãy mở tệp bằng Word và lưu thành .docx.",
+                    fullPath,
+                    ex);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_tempDirectory is { } dir)
+            {
+                _tempDirectory = null;
+                TryDeleteDirectory(dir);
+            }
+        }
+
+        private static void TryDeleteDirectory(string directory)
+        {
+            try
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup of the temp conversion folder.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Best-effort cleanup of the temp conversion folder.
+            }
+        }
     }
 
     private static void ValidateOptions(FixOptions options)

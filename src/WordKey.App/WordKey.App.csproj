@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\wordkey.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>WordKey</Product>
     <AssemblyTitle>WordKey</AssemblyTitle>
     <Description>Chuẩn hóa font và bảng mã tiếng Việt cho tài liệu Word</Description>

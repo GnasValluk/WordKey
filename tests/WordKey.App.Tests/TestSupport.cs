@@ -15,6 +15,9 @@ internal static class Repo
     public static string FixturePath(string id) =>
         Path.Combine(Root, "fixtures", "source", id + ".docx");
 
+    public static string LegacyDocFixturePath(string id) =>
+        Path.Combine(Root, "fixtures", "legacy-doc", id + ".doc");
+
     private static string FindRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -96,7 +99,18 @@ internal sealed class FakeShellService : IShellService
 /// <summary>Engine wrapper: real engine by default, with optional hooks and call recording.</summary>
 internal sealed class FakeEngine : IWordKeyEngine
 {
-    private readonly WordKeyEngine _inner = new();
+    private readonly IWordKeyEngine _inner;
+
+    public FakeEngine(IWordKeyEngine? inner = null)
+    {
+        _inner = inner ?? new WordKeyEngine();
+    }
+
+    /// <summary>Optional legacy .doc converter for tests that exercise .doc files without Microsoft Word.</summary>
+    public FakeLegacyConverter? LegacyConverter { get; private set; }
+
+    public static FakeEngine WithLegacyConverter(FakeLegacyConverter converter) =>
+        new(new WordKeyEngine(converter)) { LegacyConverter = converter };
 
     public Func<string, FixOptions?, CancellationToken, Task<DocumentAnalysis>>? AnalyzeHandler { get; set; }
 
@@ -124,6 +138,34 @@ internal sealed class FakeEngine : IWordKeyEngine
 
     public Task<FixResult> FixRealAsync(string path, FixOptions? options = null, CancellationToken cancellationToken = default) =>
         _inner.FixAsync(path, options, cancellationToken);
+}
+
+/// <summary>Fake .doc → .docx converter: copies a fixture .docx to the requested output path.</summary>
+internal sealed class FakeLegacyConverter : WordKey.Engine.Legacy.ILegacyDocConverter
+{
+    public bool IsAvailable { get; set; } = true;
+
+    public string DisplayName => "Bộ chuyển thử";
+
+    public string? SourceDocxPath { get; set; }
+
+    public Action<string, string>? OnConvert { get; set; }
+
+    public int Calls { get; private set; }
+
+    public void ConvertToDocx(string sourceDocPath, string outputDocxPath, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Calls++;
+        if (OnConvert is not null)
+        {
+            OnConvert(sourceDocPath, outputDocxPath);
+            return;
+        }
+
+        if (SourceDocxPath is null) throw new InvalidOperationException("SourceDocxPath was not configured.");
+        File.Copy(SourceDocxPath, outputDocxPath);
+    }
 }
 
 internal static class TestDocx
@@ -176,10 +218,10 @@ internal static class TestDocx
 
 internal static class TestHelpers
 {
-    public static (MainViewModel Vm, FakeShellService Shell, FakeEngine Engine) CreateViewModel()
+    public static (MainViewModel Vm, FakeShellService Shell, FakeEngine Engine) CreateViewModel(FakeEngine? engine = null)
     {
         var shell = new FakeShellService();
-        var engine = new FakeEngine();
+        engine ??= new FakeEngine();
         return (new MainViewModel(engine, shell), shell, engine);
     }
 

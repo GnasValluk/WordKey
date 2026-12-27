@@ -1,6 +1,6 @@
 # Kiến trúc WordKey
 
-Cập nhật: 2026-12-26 · Trạng thái: thiết kế đã chốt cho MVP; engine M1 đã hiện thực đầy đủ (`src/WordKey.Engine`), UI M2 đang dựng (`src/WordKey.App`).
+Cập nhật: 2026-12-27 · Trạng thái: engine M1 + UI M2 + phát hành M3 + `.doc` M4 (v1.1.0) đã hiện thực (`src/WordKey.Engine`, `src/WordKey.App`).
 
 ## 1. Nguyên tắc
 
@@ -8,7 +8,7 @@ Cập nhật: 2026-12-26 · Trạng thái: thiết kế đã chốt cho MVP; eng
 2. **Sửa tối thiểu, đúng chỗ:** thao tác trực tiếp trên ZIP/XML OOXML; không dựng lại tài liệu từ mô hình đối tượng cấp cao (tránh làm mất field, tracked changes, comment, theme, drawing…).
 3. **Engine tách khỏi UI:** `WordKey.Engine` là thư viện .NET thuần, không phụ thuộc Avalonia; UI chỉ gọi API và hiển thị kết quả.
 4. **Quy tắc là dữ liệu:** bảng mã, danh sách font ngoại lệ, preset, giới hạn an toàn nằm trong dữ liệu/cấu hình có thể kiểm thử.
-5. **Định dạng cắm được:** mỗi định dạng tài liệu là một backend (`.docx` ở MVP; `.doc`/`.docm` ở M4) sau một giao diện chung.
+5. **Định dạng cắm được:** `.docx` là pipeline chính; `.doc` (từ v1.1.0) đi qua bước tiền xử lý có kiểm soát (`LegacyDocProbe` + `ILegacyDocConverter`) rồi vào cùng pipeline OOXML; `.docm`/các định dạng khác để mở ở M4.
 6. **Offline, không telemetry mặc định:** không gọi mạng, không tải file lên đâu.
 
 ## 2. Sơ đồ solution dự kiến (.NET 10)
@@ -35,6 +35,7 @@ WordKey.sln
 ```
 
 > Tên project/file có thể điều chỉnh nhẹ khi dựng M1; ranh giới `Engine` ↔ `App` và các lớp bên trong thì giữ.
+> Hiện thực M4 `.doc`: `src/WordKey.Engine/Legacy/` (`ILegacyDocConverter`, `WordComDocConverter`, `LegacyDocProbe`); `WordKeyEngine` nhận `.doc`, chuyển đổi tạm trong `%TEMP%\WordKey\convert\<guid>\`, xác minh trên bản chuyển đổi (`OutputVerifier.Verify(temp, convertedDocxPath, …)`) rồi công bố `.docx` cạnh `.doc` gốc.
 
 ## 3. Pipeline xử lý một tài liệu
 
@@ -46,7 +47,7 @@ WordKey.sln
  └────────────┘   └──────────┘   └──────────┘   └──────────┘   └─────────┘   └──────────┘   └────────────┘
 ```
 
-1. **Intake & validate:** kiểm tra phần mở rộng, magic bytes (`PK`), ZIP hợp lệ, có `[Content_Types].xml` và `word/document.xml`; từ chối `.doc/.docm/.dotx` (MVP), file mã hóa (`EncryptedPackage`/`EncryptionInfo`), tài liệu có chữ ký số (`_xmlsignatures`), file quá lớn/zip bomb. Lỗi theo từng file, không chặn batch.
+1. **Intake & validate:** với `.docx`: kiểm tra phần mở rộng, magic bytes (`PK`), ZIP hợp lệ, có `[Content_Types].xml` và `word/document.xml`; từ chối `.docm`/`.dot`/`.dotm`/`.dotx`, file mã hóa (`EncryptedPackage`/`EncryptionInfo`), tài liệu có chữ ký số (`_xmlsignatures`), file quá lớn/zip bomb. Với `.doc` (từ v1.1.0): `LegacyDocProbe` đọc CFB/OLE + FIB để từ chối tệp không phải Word/hỏng/mã hóa/macro, sau đó `ILegacyDocConverter` (mặc định Microsoft Word COM) chuyển sang `.docx` tạm và pipeline tiếp tục như `.docx`; lỗi luôn báo theo đường dẫn `.doc` gốc. Lỗi theo từng file, không chặn batch.
 2. **Read OOXML:** nạp các part cần thiết vào bộ nhớ có chọn lọc (document, styles, numbering, theme, settings, headers/footers, notes, comments, charts/drawings nếu có). Part không đụng tới được copy nguyên byte khi ghi.
 3. **Analyze (từng run):** sinh `RunDiagnosis` cho mọi run text. Không sửa gì ở bước này.
 4. **Plan / xác nhận:** với độ tin cậy cao → tự động chọn codec. Độ tin cậy thấp/mơ hồ → trạng thái "cần chọn" kèm danh sách codec ứng viên + xem trước; UI cho chọn inline (hoặc bỏ qua run đó). Người dùng có thể đổi codec bất kỳ run nào trước khi bấm sửa.
@@ -179,7 +180,7 @@ public interface IDocumentFixer {
 ## 12. Mở rộng tương lai
 
 - **Preset/font:** `NormalizationPreset { TargetFont, NormalizeToNfc, ExceptionPolicy, … }`; UI/tùy chọn đọc từ danh sách preset. Mọi chỗ trong engine dùng `preset.TargetFont` thay vì hằng số `Times New Roman`.
-- **Định dạng:** `IDocumentFormat` với `DocxFormat` (MVP), `DocFormat` (M4 — ưu tiên số 1 sau phát hành), `DocmFormat`. Với `.doc`: đánh giá thư viện đọc/ghi nhị phân thuần .NET, hoặc chuyển đổi có kiểm soát; luôn giữ file gốc và báo rõ giới hạn.
+- **Định dạng:** `.doc` (từ v1.1.0) dùng `LegacyDocProbe` (CFB/FIB) + `ILegacyDocConverter`/`WordComDocConverter` (Microsoft Word COM, chuyển sang `.docx` tạm rồi chạy pipeline OOXML; kết quả `ten_Unicode.docx` cạnh `.doc`, cảnh báo trong `FixResult.Warnings`). Chưa có backend đọc/ghi nhị phân thuần .NET hay LibreOffice; `.docm`/`.dotx` vẫn mở.
 - **CLI:** cùng engine, thêm project `WordKey.Cli` ở M4 cho batch/tự động hóa.
 - **Đa nền tảng:** Avalonia hỗ trợ sẵn; thay phần kiểm chứng Word COM bằng validator nội bộ/LibreOffice headless; kiểm tra font hệ thống không có Times New Roman (Linux) — chỉ ảnh hưởng hiển thị, không ảnh hưởng việc ghi tên font.
 

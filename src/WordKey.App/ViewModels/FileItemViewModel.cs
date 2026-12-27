@@ -34,6 +34,7 @@ public sealed class FileItemViewModel : ObservableObject
         nameof(IsFixed),
         nameof(IsFixedOrClean),
         nameof(ShowPlanSections),
+        nameof(ShowLegacyConversionNote),
         nameof(IsBusy),
         nameof(IsSelected),
         nameof(Subline),
@@ -165,6 +166,10 @@ public sealed class FileItemViewModel : ObservableObject
 
     /// <summary>True for the plan sections shown before fixing ("Kết quả sẽ áp dụng" …).</summary>
     public bool ShowPlanSections => _state is FileItemState.Ready or FileItemState.NeedsChoice;
+
+    public bool ShowLegacyConversionNote => _analysis?.ConvertedFromLegacy == true && ShowPlanSections;
+
+    public string LegacyConversionNote => "Tệp .doc sẽ được chuyển sang .docx bằng Microsoft Word trước khi sửa.";
 
     public bool IsSelected
     {

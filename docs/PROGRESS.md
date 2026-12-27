@@ -1,7 +1,7 @@
 # Tiến độ WordKey
 
 > Nhật ký sống. Cập nhật mỗi khi hoàn thành / bắt đầu / vướng một hạng mục có ý nghĩa.
-> Ngày cập nhật gần nhất: **2026-12-26**
+> Ngày cập nhật gần nhất: **2026-12-27**
 
 ## Tóm tắt nhanh
 
@@ -15,10 +15,10 @@
 | M0.5 Tài liệu + agent notes | ✅ Xong | README, AGENTS, docs/* |
 | M0.6 Fixture bổ sung (chart, SmartArt, glossary, even-page…) | ⬜ Chưa làm | xem mục "Khoảng trống" |
 | M0.7 Cài .NET 10 SDK | ✅ Xong | .NET SDK 10.0.405 |
-| M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **108/108 test PASS** (101 M1 + 7 test chịu lỗi M3.3); golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
-| M2 Avalonia UI | ✅ Xong | `src/WordKey.App` + `tests/WordKey.App.Tests` (**45/45 test PASS**), `--smoke-test` mã 0, snapshot headless 8 trạng thái + 880×600; D-014 vẫn đề xuất; M2.7 một phần |
+| M1 Core engine | ✅ Xong | engine + analyzer + normalizer + verification + **126/126 test PASS** (101 M1 + 7 test chịu lỗi M3.3 + 18 test `.doc` M4); golden **13/13**; Word COM output **12/12** (script trong repo); CP1258; CI GitHub Actions; repo `GnasValluk/WordKey` |
+| M2 Avalonia UI | ✅ Xong | `src/WordKey.App` + `tests/WordKey.App.Tests` (**52/52 test PASS**), `--smoke-test` mã 0, snapshot headless 8 trạng thái + 880×600; D-014 vẫn đề xuất; M2.7 một phần |
 | M3 Gia cố & phát hành v1.0 | 🟡 Phần chính xong | publish win-x64 tự chứa (47.3 MB) + zip (41.9 MB) + GitHub Release v1.0.0 + `release.yml` + 7 test chịu lỗi + benchmark; **chưa ký số** (thiếu chứng chỉ), chưa có installer/auto-update |
-| M4 `.doc` (ưu tiên ngay sau v1.0) | ⬜ Chưa bắt đầu | **bắt buộc ngay sau phát hành đầu tiên** |
+| M4 `.doc` (ưu tiên ngay sau v1.0) | ✅ Xong phần `.doc` | Engine + UI hỗ trợ `.doc` qua Microsoft Word COM (kiểm tra CFB/FIB trước, từ chối mã hóa/macro/hỏng); 3 fixture `.doc` tổng hợp; `LegacyDocTests` + `LegacyDocAppTests`; **v1.1.0** (D-022). Còn lại của M4: `.docm`, đệ quy, CLI, preset khác, macOS/Linux |
 
 ## Đã hoàn thành
 
@@ -135,16 +135,46 @@
 - Chưa chọn giấy phép mã nguồn (D-012 vẫn mở).
 - Chưa có trang giới thiệu riêng (dùng README + GitHub Release).
 
+### 2026-12-27 — M4 (phần `.doc`): hỗ trợ Word 97–2003 qua Microsoft Word COM, phát hành v1.1.0
+
+**Engine (`src/WordKey.Engine/Legacy/`, D-022)**
+- `ILegacyDocConverter` (public) + `WordComDocConverter` (late-bound COM, ẩn/chỉ đọc/tắt cảnh báo/tắt macro, không lưu ngược bản gốc) + `LegacyDocProbe` (đọc CFB/OLE + FIB: từ chối không phải `.doc` Word, CFB hỏng, mã hóa qua cờ FIB/`EncryptedPackage`/`EncryptionInfo`, macro qua `Macros`/`_VBA_PROJECT_CUR`, giới hạn 200 MB).
+- `WordKeyEngine(ILegacyDocConverter? = null)`: `.doc` → probe → converter (nếu không có Word: `ConverterUnavailable`) → bản `.docx` tạm trong `%TEMP%\WordKey\convert\<guid>\` (tự xóa khi dispose/hủy/lỗi) → cùng pipeline OOXML → verify trên bản chuyển đổi → công bố `ten_Unicode.docx` cạnh `.doc` gốc (trùng tên → `(2)`); lỗi từ bản chuyển đổi được báo theo đường dẫn `.doc` gốc; `ConversionFailed` khi converter lỗi/không tạo tệp; cảnh báo `Tệp .doc đã được chuyển sang .docx bằng <DisplayName>.` trong `FixResult.Warnings` (cả no-op); `ConvertedFromLegacy` trên `DocumentAnalysis`/`FixResult`; `.doc` sạch → theo D-014: `Changed=false`, `OutputPath=null`.
+- Mã lỗi mới `ConverterUnavailable`, `ConversionFailed`; `tests/WordKey.Engine.Tests` bật `BuiltInComInteropSupport=true` để chạy test Word thật.
+
+**Fixture `.doc`**
+- `tools/fixtures/make_doc_fixtures/` (C# console, `BuiltInComInteropSupport=true`, `NoWarn CA1416`) + wrapper `tools/fixtures/make_doc_fixtures.ps1` → sinh `fixtures/legacy-doc/01_tcvn3_vntime.doc` (83.456 byte), `05_unicode_nfd.doc` (82.944), `12_english_in_legacy_fonts.doc` (82.944) từ fixture `.docx` tương ứng bằng Word COM (`wdFormatDocument97=0`). Đã kiểm tra không còn tiến trình `WINWORD.EXE` ẩn sau khi chạy. `.gitattributes`: `*.doc binary`.
+
+**UI (`src/WordKey.App`)**
+- Picker `*.docx`, `*.doc` (+ MIME `application/msword`); nạp `.doc` từ kéo thả tệp/thư mục (cấp 1); `.docm/.dot/.dotm/.dotx` vẫn hàng lỗi; hint `Chỉ hỗ trợ .docx và .doc.`.
+- `ErrorMessages`: copy mới cho `ConverterUnavailable` (`Cần Microsoft Word để chuyển .doc`, không retryable), `ConversionFailed` (`Không chuyển được tệp .doc`, retryable), `UnsupportedFormat` chung (`Không hỗ trợ tệp này` / `Chỉ hỗ trợ tệp .docx và .doc.`), tiêu đề `Tệp có macro (.doc)` cho `.doc`; `.docm` → `Không hỗ trợ .docm` / `Bản này chỉ hỗ trợ .docx và .doc. Không xử lý tệp .docm.`.
+- `FileItemViewModel.ShowLegacyConversionNote`/`LegacyConversionNote` (ghi chú trong panel kế hoạch: `Tệp .doc sẽ được chuyển sang .docx bằng Microsoft Word trước khi sửa.`); kết quả Fixed hiện `ResultWarnings` dưới mục **LƯU Ý**; `MainWindow.axaml` cập nhật copy `.docx, .doc`; overlay Giới thiệu lấy phiên bản từ assembly (`AppVersionText`) và ghi rõ `.doc` cần Microsoft Word.
+- Version `1.1.0` (App csproj, `publish.ps1`), `README-release.txt`, `CHANGELOG.md`, `docs/releases/v1.1.0.md`.
+
+**Kiểm chứng**
+- Build solution: **0 warning, 0 error**. `WordKey.exe --smoke-test`: **exit 0**.
+- `tests/WordKey.Engine.Tests`: **126/126 PASS** — `LegacyDocTests` (18 test): CFB dựng tay (FIB hợp lệ → chuyển đổi; cờ mã hóa; marker `EncryptedPackage`; storage `Macros`; FIB ident sai; thiếu `WordDocument`; CFB cắt cụt; thiếu tệp), pipeline với converter giả (3 fixture `.doc` thật: Analyze/Fix/warning/tên `(2)`/nguồn không đổi/temp đã xóa; `.doc` sạch no-op; `ConverterUnavailable`; `ConversionFailed` + dọn temp; converter không tạo tệp; converter tạo rác → `NotADocx` báo theo `.doc`; hủy giữa chuyển đổi), và test Word thật `Real_Word_Converter_Processes_Legacy_Doc_Fixture` (chạy trên máy dev Word 16.0: fixture 01 → 6 issue `Tcvn3`+`VnTimeH` → sửa → output `BaoCao_Unicode.docx` mở lại sạch; tự bỏ qua nếu máy không có Word).
+- `tests/WordKey.App.Tests`: **52/52 PASS** — thêm `LegacyDocAppTests` (7 test, dùng `FakeLegacyConverter`, không cần Word): `.doc` → Ready + ghi chú chuyển đổi → Fixed + `LƯU Ý` + `Mở tệp`; font-only; thiếu Word (lỗi không retryable); chuyển đổi lỗi → `Thử lại` thành công; macro `.doc` → tiêu đề `Tệp có macro (.doc)`; `.doc` rác → `Không đọc được tệp`; thả thư mục có `.doc` + `.docx` (bỏ qua thư mục con, `.docm`). Các test cũ cập nhật theo copy/hành vi mới (`Unsupported_Word_Extensions...`, `Folder_Drop_Adds_Top_Level_Word_Files_Only_Non_Recursive`, `ErrorMessages_Cover_Key_Codes`).
+- Thử nhanh ngoài repo (máy dev, Word 16.0): cả 3 fixture `.doc` — 01 (TCVN3/VnTimeH), 05 (NFD), 12 (chỉ đổi font) đều sửa thành công, output `ten_Unicode.docx`, phân tích lại sạch, chạy lần 2 no-op; thời gian sửa fixture 01 ≈ 4,5 giây (phần lớn là Word COM).
+- Phát hành v1.1.0: xem mục "Nhật ký phát hành" bên dưới.
+
+**Khoảng trống M4 `.doc` (trung thực)**
+- `.doc` phụ thuộc **Microsoft Word** trên máy; chưa có converter thay thế (LibreOffice hoặc thư viện đọc/ghi nhị phân thuần .NET).
+- Chưa có fixture `.doc` cho ảnh/bảng/field phức tạp/tracked changes/macro/mã hóa thật (các ca mã hóa/macro/hỏng dùng CFB dựng tay trong unit test); chưa có tài liệu `.doc` thật của người dùng.
+- Chưa kiểm tra trực quan/in ấn output `.doc`→`.docx` trong Word; chưa thử Word 2016/2019; chưa đo hiệu năng `.doc` lớn hoặc batch nhiều `.doc`.
+- Định dạng sau chuyển đổi do Word quyết định (Word thêm theme/style riêng như `Aptos`, `MS Gothic`…); engine chuẩn hóa trên bản `.docx` Word tạo.
+- Chưa hỗ trợ `.docm`, `.dot`/`.dotm`/`.dotx`, thư mục đệ quy, CLI, preset/font khác, macOS/Linux.
+
 ## Đang làm
 
-- Không có hạng mục dở dang. Bước tiếp theo: xác nhận D-014 với người dùng; rà soát M3 còn mở (ký số khi có chứng chỉ, đo tài liệu lớn, Word 2016/2019).
+- Không có hạng mục dở dang. `.doc` (M4 ưu tiên 1) đã xong và phát hành v1.1.0. Bước tiếp theo: xác nhận D-014 với người dùng; các mục M4 còn lại (`.docm`, đệ quy/CLI, preset khác, macOS/Linux) và M0.6 fixture.
 
 ## Kế tiếp (theo thứ tự)
 
-1. Xác nhận D-014 (tệp sạch → không tạo bản sao `_Unicode`) với người dùng.
-2. **M4: `.doc` (Word 97–2003) ngay sau phát hành đầu tiên**; sau đó `.docm`/`.dotx` và tùy chọn font/preset khác.
-3. Hoàn thiện fixture M0.6 còn thiếu (chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`).
-4. M3 còn mở: ký số installer (khi có chứng chỉ), đo hiệu năng tài liệu lớn/nhiều ảnh + batch, thử Word 2016/2019, xem trực quan/in ấn.
+1. Xác nhận D-014 (tệp sạch → không tạo bản sao `_Unicode`, áp dụng cả `.doc`) với người dùng.
+2. M4 phần còn lại: `.docm` (giữ `vbaProject.bin`, cảnh báo bảo mật, không chạy macro), thư mục đệ quy + CLI, preset/font khác, macOS/Linux (thay Word COM bằng LibreOffice headless/validator nội bộ).
+3. Fixture M0.6 + `.doc` mở rộng: chart/DrawingML/SmartArt/glossary/even-page/CP1258 `.docx`; `.doc` có bảng/ảnh/field, macro/mã hóa thật; fixture từ tài liệu thật khi có sự đồng ý.
+4. M3 còn mở: ký số installer (khi có chứng chỉ), đo hiệu năng tài liệu lớn/nhiều ảnh + batch (kể cả `.doc`), thử Word 2016/2019, xem trực quan/in ấn.
 
 ## Khoảng trống đã biết (chưa có fixture / chưa kiểm chứng)
 
@@ -152,7 +182,8 @@
 - **Glossary document** (`word/glossary/document.xml`), **even-page header/footer**, **textbox DrawingML** (`wps:txbx`), **content control trong header**, **footnote lồng nhau**, **endnote tách biệt**.
 - **WordArt / shape text**, **embedded OLE object**, **embedded Excel trong chart**.
 - **Tài liệu Word thật** từ người dùng (chưa có mẫu); các biến thể do Word tự sinh (rsid, `w14`, customXml phức tạp).
-- **File lỗi/biên trong fixture**: `.doc`, `.docm`, `.dotx`, mã hóa, chữ ký số, ZIP hỏng, thiếu `word/document.xml`, file quá lớn/cực nhiều entry — engine đã có test dựng file lỗi trực tiếp (`IntakeTests`), nhưng chưa có fixture `.docx` cố định trong `fixtures/`; chưa test file cực lớn (hàng trăm trang/nhiều ảnh) và đường dẫn dài/tiếng Việt.
+- **File lỗi/biên trong fixture**: `.docm`, `.dotx`, mã hóa, chữ ký số, ZIP hỏng, thiếu `word/document.xml`, file quá lớn/cực nhiều entry — engine đã có test dựng file lỗi trực tiếp (`IntakeTests`, `LegacyDocTests`), nhưng chưa có fixture `.docx`/`.doc` lỗi cố định trong `fixtures/`; chưa test file cực lớn (hàng trăm trang/nhiều ảnh) và đường dẫn dài/tiếng Việt.
+- **`.doc` nâng cao**: mới có 3 fixture tổng hợp (văn bản: TCVN3/VnTimeH, NFD, tiếng Anh trong font legacy); chưa có fixture `.doc` chứa bảng, ảnh, header/footer, footnote, field, tracked changes, textbox, công thức; chưa có `.doc` mã hóa/macro/hỏng thật (chỉ CFB dựng tay trong unit test); chưa có tài liệu `.doc` thật; chưa kiểm tra trực quan/in ấn; chưa thử Word 2016/2019; chưa đo hiệu năng `.doc` lớn; chưa có converter khi máy không cài Microsoft Word.
 - **CP1258 fixture**: mojibake CP1258 đã hiện thực + unit test (D-019) nhưng chưa có fixture `.docx` riêng (fixture 06 vẫn là CP1252).
 - **Chart/DrawingML/diagram**: engine có chuẩn hóa `a:latin|ea|cs|sym` trong story/chart/diagram nhưng chưa có fixture kiểm chứng; chưa có test riêng cho `OpenXmlValidator` với chart/SmartArt.
 - **Từ bị Word tách giữa chừng nhiều run** (cùng một từ chia nhiều `w:r`): nhận diện theo từng run có thể không đủ tín hiệu → giữ nguyên/chờ người dùng chọn; chưa có fixture.
@@ -162,7 +193,7 @@
 
 ## Nhật ký quyết định phát sinh trong ngày
 
-- Xem `docs/DECISIONS.md` (D-001 … D-021: D-020 UI/MVVM, D-021 phát hành v1.0.0). Các điểm mới chốt trong lúc làm fixture:
+- Xem `docs/DECISIONS.md` (D-001 … D-022: D-020 UI/MVVM, D-021 phát hành v1.0.0, D-022 `.doc` qua Microsoft Word COM + kiểm tra CFB/FIB + phát hành v1.1.0). Các điểm mới chốt trong lúc làm fixture:
   - Fixture 13 (`13_already_clean`) được tạo bằng cách chuẩn hóa luôn theme/styles/numbering của source để source thực sự "sạch 100%" — dùng để test no-op/idempotent.
   - Fixture 11 mở rộng bảng 4 cột có ô gộp để chứa đủ tiêu đề "Kế hoạch / Thực hiện / Ghi chú".
   - Fixture 12 dùng câu tiếng Anh thuần trong font legacy; bỏ ý định nhồi mã VIQR vào câu tiếng Anh để tránh fixture tự mâu thuẫn.

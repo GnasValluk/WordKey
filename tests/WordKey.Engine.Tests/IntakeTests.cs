@@ -8,7 +8,6 @@ public class IntakeTests
     private static readonly WordKeyEngine Engine = new();
 
     [Theory]
-    [InlineData("legacy.doc")]
     [InlineData("macro.docm")]
     [InlineData("template.dotx")]
     [InlineData("template.dot")]
@@ -28,14 +27,16 @@ public class IntakeTests
     }
 
     [Fact]
-    public async Task Doc_Message_Tells_User_To_Save_As_Docx()
+    public async Task Doc_With_Non_Word_Content_Is_Rejected_As_Not_A_Doc()
     {
         using var ws = new TempWorkspace();
         var path = Path.Combine(ws.Directory, "old.doc");
         File.WriteAllBytes(path, new byte[] { 1 });
+
         var ex = await Assert.ThrowsAsync<WordKeyException>(() => Engine.AnalyzeAsync(path));
-        Assert.Equal(WordKeyErrorCode.UnsupportedFormat, ex.Code);
-        Assert.Contains(".docx", ex.Message);
+        Assert.Equal(WordKeyErrorCode.NotADocx, ex.Code);
+        Assert.Equal(path, ex.FilePath);
+        Assert.Contains(".doc", ex.Message);
     }
 
     [Fact]

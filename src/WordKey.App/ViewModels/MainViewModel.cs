@@ -101,6 +101,8 @@ public sealed class MainViewModel : ObservableObject
 
     public string PresetLabel => NormalizationPreset.UnicodeNfcTimesNewRoman.Name;
 
+    public string AppVersionText => $"Phiên bản {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+
     public AsyncRelayCommand AddFilesCommand { get; }
 
     public RelayCommand PrimaryCommand { get; }
@@ -312,7 +314,7 @@ public sealed class MainViewModel : ObservableObject
         if (paths.Count > 0) await AddPathsAsync(paths);
     }
 
-    /// <summary>Adds dropped/picked paths: .docx files are analysed, .doc/.docm become error rows, others are ignored with a hint.</summary>
+    /// <summary>Adds dropped/picked paths: .docx/.doc files are analysed, other Word macro/template formats become error rows, others are ignored with a hint.</summary>
     public async Task AddPathsAsync(IEnumerable<string> paths)
     {
         if (IsFixing) return;
@@ -351,7 +353,7 @@ public sealed class MainViewModel : ObservableObject
 
                 foreach (var entry in entries.OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
                 {
-                    if (string.Equals(Path.GetExtension(entry), ".docx", StringComparison.OrdinalIgnoreCase) &&
+                    if (IsSupportedWordExtension(Path.GetExtension(entry)) &&
                         TryAddFileForAnalysis(entry, out var task))
                     {
                         pending.Add(task!);
@@ -363,7 +365,7 @@ public sealed class MainViewModel : ObservableObject
             }
 
             var extension = Path.GetExtension(full).ToLowerInvariant();
-            if (extension == ".docx")
+            if (IsSupportedWordExtension(extension))
             {
                 if (TryAddFileForAnalysis(full, out var task))
                 {
@@ -371,7 +373,7 @@ public sealed class MainViewModel : ObservableObject
                     addedAny = true;
                 }
             }
-            else if (extension is ".doc" or ".docm" or ".dot" or ".dotm" or ".dotx")
+            else if (extension is ".docm" or ".dot" or ".dotm" or ".dotx")
             {
                 if (Files.Any(f => string.Equals(f.SourcePath, full, StringComparison.OrdinalIgnoreCase))) continue;
                 var item = new FileItemViewModel(this, full, FileItemState.Error);
@@ -398,10 +400,14 @@ public sealed class MainViewModel : ObservableObject
             UpdateAll();
         }
 
-        if (ignoredAny) SetHint("Chỉ hỗ trợ .docx.");
+        if (ignoredAny) SetHint("Chỉ hỗ trợ .docx và .doc.");
         if (pending.Count > 0) await Task.WhenAll(pending);
         UpdateAll();
     }
+
+    private static bool IsSupportedWordExtension(string extension) =>
+        extension.Equals(".docx", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".doc", StringComparison.OrdinalIgnoreCase);
 
     private bool TryAddFileForAnalysis(string path, out Task? analysisTask)
     {
